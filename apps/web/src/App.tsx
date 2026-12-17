@@ -6,14 +6,17 @@ import {
   type CanvasToolId,
   type CanvasToolOptions,
   getParadigmByBoardId,
+  getParadigmById,
   isParadigmBoardId,
   mountThinkBoardEditor,
   PARADIGM_CATALOG,
   type ParadigmId,
   type ParadigmMeta,
   type ParadigmMode,
+  registerThinkBoardWebMcp,
   type ThinkBoardEditorHandle,
   type ThinkBoardTheme,
+  type ThinkBoardWebMcpRuntime,
   ThinkBoardWorkspace,
 } from '@thinkboard/board-core';
 import { getLocale, t as globalT } from '@thinkboard/i18n';
@@ -39,6 +42,7 @@ import { CanvasMinimap } from './components/CanvasMinimap.js';
 import { BookmarkModal, PrototypeEditorModal } from './components/Modals.js';
 import { OutlineDrawer } from './components/OutlineDrawer.js';
 import { TemplateGalleryModal } from './components/TemplateGalleryModal.js';
+import { WebMcpModal } from './components/WebMcpModal.js';
 
 const THEME_KEY = 'thinkboard-theme';
 const ACTIVE_BOARD_KEY = 'thinkboard-active-board';
@@ -106,7 +110,14 @@ export function App() {
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
+  const [webMcpOpen, setWebMcpOpen] = useState(false);
+  const [webMcpRuntime, setWebMcpRuntime] =
+    useState<ThinkBoardWebMcpRuntime | null>(null);
   const [bookmarkModal, setBookmarkModal] = useState(false);
+  const activeIdRef = useRef<string>('');
+  const themeRef = useRef<ThinkBoardTheme>(theme);
+  activeIdRef.current = activeId;
+  themeRef.current = theme;
   const [editingProto, setEditingProto] = useState<BoardNode | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [graph, setGraph] = useState<BoardGraph>({
@@ -285,6 +296,65 @@ export function App() {
     localStorage.setItem(THEME_KEY, theme);
     editorRef.current?.setTheme(theme);
   }, [theme]);
+
+  // Mount ThinkBoard WebMCP tool registry (native document.modelContext + CDP facade)
+  const openBoardRef = useRef(openBoardById);
+  openBoardRef.current = openBoardById;
+
+  useEffect(() => {
+    const { runtime, dispose } = registerThinkBoardWebMcp({
+      getWorkspace: () => workspaceRef.current,
+      getEditor: () => editorRef.current,
+      getActiveBoardId: () => activeIdRef.current,
+      getTheme: () => themeRef.current,
+      switchBoard: async boardId => {
+        await openBoardRef.current(boardId);
+      },
+      createBoard: async opts => {
+        const ws = workspaceRef.current;
+        if (!ws) throw new Error('Workspace not ready');
+        const pMeta = opts.paradigmId ? getParadigmById(opts.paradigmId) : undefined;
+        const mode = opts.mode ?? 'example';
+        const fallbackTitle = pMeta
+          ? mode === 'blank'
+            ? `${globalT(pMeta.titleKey)} · ${globalT('templates.blankSuffix')}`
+            : globalT(pMeta.titleKey)
+          : globalT('board.newBoardPrefix', {
+              index: ws.listBoards().filter(b => !isParadigmBoardId(b.id)).length + 1,
+            });
+        const title = opts.title?.trim() || fallbackTitle;
+        const created = await ws.createBoard(title);
+        refreshBoards();
+        await openBoardRef.current(
+          created.meta.id,
+          pMeta
+            ? { kind: 'paradigm', paradigmId: pMeta.id, mode }
+            : undefined
+        );
+        return { id: created.meta.id, title: created.meta.title };
+      },
+      renameBoard: (boardId, title) => {
+        const ws = workspaceRef.current;
+        if (!ws) return;
+        ws.renameBoard(boardId, title);
+        if (boardId === activeIdRef.current) {
+          setTitleDraft(title);
+        }
+        refreshBoards();
+        if (editorRef.current) setGraph(editorRef.current.getGraph());
+      },
+      notifyGraphChanged: () => {
+        if (editorRef.current) {
+          setGraph(editorRef.current.getGraph());
+        }
+      },
+    });
+    setWebMcpRuntime(runtime);
+    return () => {
+      dispose();
+      setWebMcpRuntime(null);
+    };
+  }, [refreshBoards]);
 
   // Close export dropdown on outside click
   useEffect(() => {
@@ -606,8 +676,18 @@ export function App() {
             </div>
           </div>
 
-          {/* Right: Outline + Export + Language + Theme */}
+          {/* Right: WebMCP + Outline + Export + Language + Theme */}
           <div className="tb-pill">
+            <button
+              className={`tb-btn ${webMcpOpen ? 'active' : ''}`}
+              onClick={() => setWebMcpOpen(true)}
+              title={t('topbar.webmcpTitle')}
+              data-webmcp-trigger="true"
+            >
+              <span className="tb-live-dot" aria-hidden="true" />
+              <span>{t('topbar.webmcp')}</span>
+            </button>
+
             <button
               className={`tb-btn ${outlineOpen ? 'active' : ''}`}
               onClick={() => setOutlineOpen(v => !v)}
@@ -732,6 +812,14 @@ export function App() {
       )}
 
       {/* Modals */}
+      {webMcpOpen && (
+        <WebMcpModal
+          runtime={webMcpRuntime}
+          onClose={() => setWebMcpOpen(false)}
+          onCopied={msg => showToast(msg)}
+        />
+      )}
+
       {templateGalleryOpen && (
         <TemplateGalleryModal
           onClose={() => setTemplateGalleryOpen(false)}

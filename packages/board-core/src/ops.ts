@@ -6,6 +6,7 @@ import {
   MindmapStyle,
 } from '@blocksuite/affine-model';
 import { MarkdownAdapterFactoryIdentifier } from '@blocksuite/affine-shared/adapters';
+import { Bound } from '@blocksuite/global/gfx';
 import type { BlockStdScope } from '@blocksuite/std';
 import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
 import { Text } from '@blocksuite/store';
@@ -14,6 +15,16 @@ import { getLocale, t } from '@thinkboard/i18n';
 import { buildBoardGraph, graphToMarkdownOutline } from './graph.js';
 
 export type AdaptiveColor = { light: string; dark: string };
+export type BoardTintName = keyof typeof BOARD_TINTS;
+
+export type PlacementSpec =
+  | 'auto'
+  | [number, number, number, number]
+  | {
+      near: string;
+      side?: 'right' | 'below' | 'left' | 'above';
+      gap?: number;
+    };
 
 /** Studio-tuned adaptive light/dark tints for paradigm frames and emphasis cards. */
 export const BOARD_TINTS = {
@@ -371,6 +382,183 @@ export class BoardOps {
       } as any,
       this.surface.id
     );
+  }
+
+  getElementBounds(id: string): [number, number, number, number] | null {
+    const parse = (raw: unknown): [number, number, number, number] | null => {
+      if (typeof raw !== 'string') return null;
+      try {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length === 4) {
+          return [Number(arr[0]), Number(arr[1]), Number(arr[2]), Number(arr[3])];
+        }
+      } catch {
+        // ignore
+      }
+      return null;
+    };
+
+    const block = this.store.getBlock(id);
+    if (block) {
+      const parsed = parse((block.model as any).props?.xywh);
+      if (parsed) return parsed;
+    }
+
+    const el = this.surface.getElementById(id) as any;
+    if (el) {
+      if (el.elementBound) {
+        const b = el.elementBound;
+        return [b.x, b.y, b.w, b.h];
+      }
+      const parsed = parse(el.xywh);
+      if (parsed) return parsed;
+    }
+    return null;
+  }
+
+  resolvePlacement(
+    width: number,
+    height: number,
+    placement?: PlacementSpec
+  ): [number, number, number, number] {
+    if (Array.isArray(placement) && placement.length === 4) {
+      return [
+        Number(placement[0]),
+        Number(placement[1]),
+        Number(placement[2]) || width,
+        Number(placement[3]) || height,
+      ];
+    }
+    if (placement && typeof placement === 'object' && 'near' in placement) {
+      const ref = this.getElementBounds(placement.near);
+      if (ref) {
+        const [rx, ry, rw, rh] = ref;
+        const gap = placement.gap ?? 72;
+        const side = placement.side ?? 'right';
+        if (side === 'right') return [Math.round(rx + rw + gap), Math.round(ry), width, height];
+        if (side === 'left') return [Math.round(rx - width - gap), Math.round(ry), width, height];
+        if (side === 'above') return [Math.round(rx), Math.round(ry - height - gap), width, height];
+        return [Math.round(rx), Math.round(ry + rh + gap), width, height];
+      }
+    }
+    const [x, y] = this.findOpenSlot(width, height);
+    return [x, y, width, height];
+  }
+
+  updateThought(
+    noteId: string,
+    patch: {
+      title?: string;
+      body?: string;
+      bullets?: string[];
+      appendBullets?: string[];
+    }
+  ): boolean {
+    const block = this.store.getBlock(noteId);
+    if (!block || block.flavour !== 'affine:note') return false;
+
+    this.store.transact(() => {
+      const replaceFull =
+        patch.title !== undefined ||
+        patch.body !== undefined ||
+        patch.bullets !== undefined;
+      if (replaceFull) {
+        for (const child of [...block.model.children]) {
+          this.store.deleteBlock(child);
+        }
+        if (patch.title) {
+          this.store.addBlock(
+            'affine:paragraph',
+            { type: 'h2', text: new Text(patch.title) },
+            noteId
+          );
+        }
+        if (patch.body) {
+          this.store.addBlock(
+            'affine:paragraph',
+            { text: new Text(patch.body) },
+            noteId
+          );
+        }
+        for (const item of patch.bullets ?? []) {
+          this.store.addBlock(
+            'affine:list',
+            { type: 'bulleted', text: new Text(item) },
+            noteId
+          );
+        }
+      }
+      for (const item of patch.appendBullets ?? []) {
+        this.store.addBlock(
+          'affine:list',
+          { type: 'bulleted', text: new Text(item) },
+          noteId
+        );
+      }
+    });
+    return true;
+  }
+
+  deleteElements(ids: string[]): string[] {
+    const deleted: string[] = [];
+    this.store.transact(() => {
+      for (const id of ids) {
+        const block = this.store.getBlock(id);
+        if (block) {
+          this.store.deleteBlock(block.model);
+          deleted.push(id);
+          continue;
+        }
+        const el = this.surface.getElementById(id);
+        if (el) {
+          this.surface.deleteElement(id);
+          deleted.push(id);
+        }
+      }
+    });
+    return deleted;
+  }
+
+  getSelectionAndViewport() {
+    const vp = this.gfx.viewport;
+    const vb = vp.viewportBounds;
+    const selectedIds = [...(this.gfx.selection.selectedIds ?? [])];
+    return {
+      selectedIds,
+      viewport: {
+        x: Math.round(vb.x),
+        y: Math.round(vb.y),
+        w: Math.round(vb.w),
+        h: Math.round(vb.h),
+        zoom: Number(vp.zoom.toFixed(3)),
+      },
+    };
+  }
+
+  focusElements(ids: string[]): boolean {
+    const bounds = ids
+      .map(id => this.getElementBounds(id))
+      .filter((b): b is [number, number, number, number] => b !== null);
+    if (!bounds.length) return false;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const [x, y, w, h] of bounds) {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x + w);
+      maxY = Math.max(maxY, y + h);
+    }
+    const pad = 80;
+    const bound = new Bound(
+      minX - pad,
+      minY - pad,
+      Math.max(200, maxX - minX + pad * 2),
+      Math.max(160, maxY - minY + pad * 2)
+    );
+    this.gfx.viewport.setViewportByBound(bound, [92, 64, 116, 64], false);
+    return true;
   }
 
   getMindmapRootId(mindmapId: string): string | null {
