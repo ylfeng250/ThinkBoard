@@ -25,4 +25,4 @@ pnpm deploy    # 使用 cf CLI 部署到 Cloudflare Pages
 - `packages/board-core/` — ThinkBoard 核心适配层（扩展注册、IndexedDB 工作区、`BoardOps`、`BoardGraph`）
 - `apps/web/` — React 19 + Vite 前端应用
 - `scripts/deploy-pages.mjs` — 基于 `cf` CLI 的 Cloudflare Pages 部署脚本
-- `docs/` — P0 核实报告、依赖图、耦合清单与项目进度
+- `docs/` — P0 核实报告、依赖图、耦合清单、压测报告与 [性能优化经验沉淀](docs/perf-playbook.md)
