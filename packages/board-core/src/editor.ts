@@ -1,5 +1,22 @@
+import { FrameTool } from '@blocksuite/affine-block-frame';
+import { DefaultTool } from '@blocksuite/affine-block-surface';
+import {
+  BrushTool,
+  EraserTool,
+  HighlighterTool,
+} from '@blocksuite/affine-gfx-brush';
+import { ConnectorTool } from '@blocksuite/affine-gfx-connector';
+import { NoteTool } from '@blocksuite/affine-gfx-note';
+import { PanTool } from '@blocksuite/affine-gfx-pointer';
+import { ShapeTool } from '@blocksuite/affine-gfx-shape';
+import { TextTool } from '@blocksuite/affine-gfx-text';
 import { RefNodeSlotsProvider } from '@blocksuite/affine-inline-reference';
-import { ColorScheme, type DocMode } from '@blocksuite/affine-model';
+import {
+  ColorScheme,
+  ConnectorMode,
+  type DocMode,
+  type ShapeName,
+} from '@blocksuite/affine-model';
 import {
   DocModeProvider,
   EditorSettingExtension,
@@ -11,7 +28,7 @@ import {
 import { BlockStdScope } from '@blocksuite/std';
 import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
 import type { ExtensionType, Store, Workspace } from '@blocksuite/store';
-import { signal } from '@preact/signals-core';
+import { effect, signal } from '@preact/signals-core';
 import { Subject, type Subscription } from 'rxjs';
 
 import { getThinkBoardViewManager } from './extensions.js';
@@ -19,6 +36,25 @@ import { type BoardGraph, buildBoardGraph } from './graph.js';
 import { BoardOps } from './ops.js';
 
 export type ThinkBoardTheme = 'light' | 'dark';
+
+export type CanvasToolId =
+  | 'default'
+  | 'pan'
+  | 'affine:note'
+  | 'text'
+  | 'shape'
+  | 'connector'
+  | 'brush'
+  | 'highlighter'
+  | 'eraser'
+  | 'frame';
+
+export type ConnectorStyleName = 'curve' | 'orthogonal' | 'straight';
+
+export interface CanvasToolOptions {
+  shapeName?: ShapeName;
+  connectorStyle?: ConnectorStyleName;
+}
 
 export interface ThinkBoardEditorOptions {
   workspace: Workspace;
@@ -28,6 +64,8 @@ export interface ThinkBoardEditorOptions {
   onModeChange?: (mode: DocMode) => void;
   onBoardLinkClick?: (boardId: string) => void;
   onGraphChange?: (graph: BoardGraph) => void;
+  onToolChange?: (tool: string) => void;
+  onZoomChange?: (zoom: number) => void;
 }
 
 export interface ThinkBoardEditorHandle {
@@ -36,6 +74,15 @@ export interface ThinkBoardEditorHandle {
   getMode: () => DocMode;
   setMode: (mode: DocMode) => void;
   setTheme: (theme: ThinkBoardTheme) => void;
+  setTool: (tool: CanvasToolId, opts?: CanvasToolOptions) => void;
+  getZoom: () => number;
+  setZoom: (zoom: number) => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  undo: () => void;
+  redo: () => void;
+  canUndo: () => boolean;
+  canRedo: () => boolean;
   fitToScreen: () => void;
   getGraph: () => BoardGraph;
   dispose: () => void;
@@ -74,6 +121,7 @@ export function mountThinkBoardEditor(
   let ops!: BoardOps;
   let viewportEl: HTMLDivElement | null = null;
   let subs: Subscription[] = [];
+  let cleanups: Array<() => void> = [];
   let graphTimer: number | undefined;
 
   const getCommonExtensions = (): ExtensionType[] => [
@@ -139,6 +187,8 @@ export function mountThinkBoardEditor(
     window.clearTimeout(graphTimer);
     for (const s of subs) s.unsubscribe();
     subs = [];
+    for (const fn of cleanups) fn();
+    cleanups = [];
     if (viewportEl) {
       viewportEl.remove();
       viewportEl = null;
@@ -206,9 +256,16 @@ export function mountThinkBoardEditor(
             if (!viewportEl) return;
             const low = gfx.viewport.zoom < 0.2;
             viewportEl.classList.toggle('tb-low-zoom', low);
+            options.onZoomChange?.(gfx.viewport.zoom);
           };
           syncLowZoom();
           subs.push(gfx.viewport.zoomUpdated.subscribe(syncLowZoom));
+          cleanups.push(
+            effect(() => {
+              const name = gfx.tool.currentToolName$.value;
+              if (name) options.onToolChange?.(name);
+            })
+          );
           scheduleGraph();
           return;
         }
@@ -234,6 +291,83 @@ export function mountThinkBoardEditor(
     }
   };
 
+  const setTool = (tool: CanvasToolId, opts?: CanvasToolOptions) => {
+    if (currentMode !== 'edgeless') return;
+    try {
+      const gfx = std.get(GfxControllerIdentifier);
+      switch (tool) {
+        case 'default':
+          gfx.tool.setTool(DefaultTool);
+          break;
+        case 'pan':
+          gfx.tool.setTool(PanTool, { panning: false });
+          break;
+        case 'affine:note':
+          gfx.tool.setTool(NoteTool, {
+            childFlavour: 'affine:paragraph',
+            childType: 'text',
+            tip: '文本笔记',
+          });
+          break;
+        case 'text':
+          gfx.tool.setTool(TextTool);
+          break;
+        case 'shape':
+          gfx.tool.setTool(ShapeTool, {
+            shapeName: opts?.shapeName ?? 'roundedRect',
+          });
+          break;
+        case 'connector': {
+          const modeMap: Record<ConnectorStyleName, ConnectorMode> = {
+            curve: ConnectorMode.Curve,
+            orthogonal: ConnectorMode.Orthogonal,
+            straight: ConnectorMode.Straight,
+          };
+          gfx.tool.setTool(ConnectorTool, {
+            mode: modeMap[opts?.connectorStyle ?? 'curve'],
+          });
+          break;
+        }
+        case 'brush':
+          gfx.tool.setTool(BrushTool);
+          break;
+        case 'highlighter':
+          gfx.tool.setTool(HighlighterTool);
+          break;
+        case 'eraser':
+          gfx.tool.setTool(EraserTool);
+          break;
+        case 'frame':
+          gfx.tool.setTool(FrameTool);
+          break;
+      }
+    } catch (err) {
+      console.error('Failed to switch tool', tool, err);
+    }
+  };
+
+  const getZoom = () => {
+    if (currentMode !== 'edgeless') return 1;
+    try {
+      return std.get(GfxControllerIdentifier).viewport.zoom;
+    } catch {
+      return 1;
+    }
+  };
+
+  const setZoom = (zoom: number) => {
+    if (currentMode !== 'edgeless') return;
+    try {
+      const clamped = Math.max(0.1, Math.min(4, zoom));
+      std.get(GfxControllerIdentifier).viewport.setZoom(clamped);
+    } catch {
+      // ignore
+    }
+  };
+
+  const zoomIn = () => setZoom(getZoom() * 1.2);
+  const zoomOut = () => setZoom(getZoom() / 1.2);
+
   const fitToScreen = () => {
     if (currentMode !== 'edgeless') return;
     try {
@@ -258,6 +392,15 @@ export function mountThinkBoardEditor(
     getMode: () => currentMode,
     setMode,
     setTheme,
+    setTool,
+    getZoom,
+    setZoom,
+    zoomIn,
+    zoomOut,
+    undo: () => store.undo(),
+    redo: () => store.redo(),
+    canUndo: () => store.canUndo,
+    canRedo: () => store.canRedo,
     fitToScreen,
     getGraph: () => buildBoardGraph(std),
     dispose: cleanupMount,

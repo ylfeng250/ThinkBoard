@@ -60,8 +60,6 @@ import { DragHandleViewExtension } from '@blocksuite/affine-widget-drag-handle/v
 import { EdgelessAutoConnectViewExtension } from '@blocksuite/affine-widget-edgeless-auto-connect/view';
 import { EdgelessDraggingAreaViewExtension } from '@blocksuite/affine-widget-edgeless-dragging-area/view';
 import { EdgelessSelectedRectViewExtension } from '@blocksuite/affine-widget-edgeless-selected-rect/view';
-import { EdgelessToolbarViewExtension } from '@blocksuite/affine-widget-edgeless-toolbar/view';
-import { EdgelessZoomToolbarViewExtension } from '@blocksuite/affine-widget-edgeless-zoom-toolbar/view';
 import { FrameTitleViewExtension } from '@blocksuite/affine-widget-frame-title/view';
 import { LinkedDocViewExtension } from '@blocksuite/affine-widget-linked-doc/view';
 import { RemoteSelectionViewExtension } from '@blocksuite/affine-widget-remote-selection/view';
@@ -148,10 +146,8 @@ export function getThinkBoardViewExtensions() {
     SlashMenuViewExtension,
     ToolbarViewExtension,
     ViewportOverlayViewExtension,
-    EdgelessZoomToolbarViewExtension,
     EdgelessSelectedRectViewExtension,
     EdgelessDraggingAreaViewExtension,
-    EdgelessToolbarViewExtension,
 
     // Fragments
     DocTitleViewExtension,

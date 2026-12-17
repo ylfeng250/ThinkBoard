@@ -2,6 +2,8 @@ import {
   type BoardGraph,
   type BoardMeta,
   type BoardNode,
+  type CanvasToolId,
+  type CanvasToolOptions,
   mountThinkBoardEditor,
   type ThinkBoardEditorHandle,
   type ThinkBoardTheme,
@@ -10,22 +12,18 @@ import {
 import {
   Download,
   FileText,
-  Frame,
-  GitFork,
-  Globe,
   Image as ImageIcon,
   LayoutGrid,
-  Maximize2,
   Moon,
   Network,
   PanelLeft,
   Plus,
-  StickyNote,
   Sun,
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { CanvasDock } from './components/CanvasDock.js';
 import { BookmarkModal, PrototypeEditorModal } from './components/Modals.js';
 import { OutlineDrawer } from './components/OutlineDrawer.js';
 
@@ -52,6 +50,8 @@ export function App() {
   const [activeId, setActiveId] = useState<string>('');
   const [titleDraft, setTitleDraft] = useState('');
   const [mode, setMode] = useState<'edgeless' | 'page'>('edgeless');
+  const [activeTool, setActiveTool] = useState<string>('default');
+  const [zoom, setZoom] = useState<number>(1);
   const [theme, setTheme] = useState<ThinkBoardTheme>(() => {
     const saved = localStorage.getItem(THEME_KEY);
     return saved === 'dark' ? 'dark' : 'light';
@@ -112,6 +112,8 @@ export function App() {
           void openBoardById(targetId);
         },
         onGraphChange: g => setGraph(g),
+        onToolChange: t => setActiveTool(t),
+        onZoomChange: z => setZoom(z),
       });
       editorRef.current = handle;
       setMode('edgeless');
@@ -239,16 +241,9 @@ export function App() {
     setMode(nextMode);
   };
 
-  const handleAddThought = () => {
-    const ed = editorRef.current;
-    if (!ed) return;
-    if (mode !== 'edgeless') handleModeChange('edgeless');
-    ed.ops.addThought({
-      title: '新想法',
-      body: '记录灵感、问题或下一步行动...',
-    });
-    setGraph(ed.getGraph());
-    showToast('已添加笔记卡片');
+  const handleSelectTool = (tool: CanvasToolId, opts?: CanvasToolOptions) => {
+    editorRef.current?.setTool(tool, opts);
+    setActiveTool(tool);
   };
 
   const handleAddMindmap = () => {
@@ -425,42 +420,8 @@ export function App() {
             </div>
           </div>
 
-          {/* Center: Quick Semantic Insert */}
-          <div className="tb-pill tb-hide-sm">
-            <button className="tb-btn" onClick={handleAddThought} title="插入笔记卡片">
-              <StickyNote size={14} />
-              <span>笔记</span>
-            </button>
-            <button className="tb-btn" onClick={handleAddMindmap} title="插入思维导图">
-              <GitFork size={14} />
-              <span>脑图</span>
-            </button>
-            <button className="tb-btn" onClick={handleAddPrototype} title="插入交互原型 Frame">
-              <Frame size={14} />
-              <span>原型</span>
-            </button>
-            <button
-              className="tb-btn"
-              onClick={() => setBookmarkModal(true)}
-              title="插入网页素材卡片"
-            >
-              <Globe size={14} />
-              <span>链接</span>
-            </button>
-          </div>
-
-          {/* Right: Fit + Outline + Export + Theme */}
+          {/* Right: Outline + Export + Theme */}
           <div className="tb-pill">
-            {mode === 'edgeless' && (
-              <button
-                className="tb-icon-btn"
-                onClick={() => editorRef.current?.fitToScreen()}
-                title="居中适配画布"
-              >
-                <Maximize2 size={15} />
-              </button>
-            )}
-
             <button
               className={`tb-btn ${outlineOpen ? 'active' : ''}`}
               onClick={() => setOutlineOpen(v => !v)}
@@ -533,6 +494,24 @@ export function App() {
           className="tb-editor-mount"
           data-ready={ready ? 'true' : 'false'}
         />
+
+        {/* Original ThinkBoard Studio Bottom Dock (Edgeless Mode) */}
+        {mode === 'edgeless' && (
+          <CanvasDock
+            activeTool={activeTool}
+            zoom={zoom}
+            onSelectTool={handleSelectTool}
+            onZoomIn={() => editorRef.current?.zoomIn()}
+            onZoomOut={() => editorRef.current?.zoomOut()}
+            onResetZoom={() => editorRef.current?.setZoom(1)}
+            onFitToScreen={() => editorRef.current?.fitToScreen()}
+            onUndo={() => editorRef.current?.undo()}
+            onRedo={() => editorRef.current?.redo()}
+            onAddMindmap={handleAddMindmap}
+            onAddPrototype={handleAddPrototype}
+            onOpenBookmark={() => setBookmarkModal(true)}
+          />
+        )}
       </main>
 
       {/* Right Semantic Outline Drawer */}
