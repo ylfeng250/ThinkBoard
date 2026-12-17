@@ -59,6 +59,7 @@
     "@blocksuite/store": "workspace:*",
     "@blocksuite/sync": "workspace:*",
     "@preact/signals-core": "^1.8.0",
+    "@thinkboard/i18n": "workspace:*",
     "@toeverything/theme": "^1.1.23",
     "rxjs": "^7.8.2",
     "yjs": "^13.6.27"

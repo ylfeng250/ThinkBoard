@@ -1,5 +1,6 @@
 import type { BlockStdScope } from '@blocksuite/std';
 import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
+import { t } from '@thinkboard/i18n';
 
 export type BoardNode = {
   id: string;
@@ -79,7 +80,7 @@ export function buildBoardGraph(std: BlockStdScope, boardTitle?: string): BoardG
     nodes.push({
       id: m.id,
       kind: 'note',
-      title: lines[0]?.slice(0, 48) || '笔记节点',
+      title: lines[0]?.slice(0, 48) || t('board.defaultNoteTitle'),
       content: lines.join('\n'),
       bbox: parseXYWH(m.props?.xywh),
     });
@@ -112,7 +113,7 @@ export function buildBoardGraph(std: BlockStdScope, boardTitle?: string): BoardG
     nodes.push({
       id: m.id,
       kind: 'prototype',
-      title: m.props?.caption || 'HTML 原型',
+      title: m.props?.caption || t('modal.protoFallbackTitle'),
       content: htmlStr,
       bbox: parseXYWH(m.props?.xywh),
     });
@@ -123,7 +124,7 @@ export function buildBoardGraph(std: BlockStdScope, boardTitle?: string): BoardG
     nodes.push({
       id: m.id,
       kind: 'bookmark',
-      title: m.props?.title || m.props?.url || '网页链接',
+      title: m.props?.title || m.props?.url || t('board.defaultBookmarkTitle'),
       content: m.props?.url,
       bbox: parseXYWH(m.props?.xywh),
     });
@@ -134,7 +135,7 @@ export function buildBoardGraph(std: BlockStdScope, boardTitle?: string): BoardG
     nodes.push({
       id: m.id,
       kind: 'image',
-      title: m.props?.caption || '图片',
+      title: m.props?.caption || t('board.defaultImageTitle'),
       bbox: parseXYWH(m.props?.xywh),
     });
   }
@@ -148,7 +149,7 @@ export function buildBoardGraph(std: BlockStdScope, boardTitle?: string): BoardG
     nodes.push({
       id: m.id,
       kind: 'edgeless-text',
-      title: text?.slice(0, 48) || '自由文本',
+      title: text?.slice(0, 48) || t('board.defaultFreeTextTitle'),
       content: text,
       bbox: parseXYWH(m.props?.xywh),
     });
@@ -158,7 +159,7 @@ export function buildBoardGraph(std: BlockStdScope, boardTitle?: string): BoardG
     const mindmapChildren = new Set<string>();
     for (const el of surface.elementModels as any[]) {
       if (el.type === 'mindmap') {
-        const rootText = plain(el.tree?.element?.text) || '思维导图';
+        const rootText = plain(el.tree?.element?.text) || t('board.defaultMindmapTitle');
         nodes.push({ id: el.id, kind: 'mindmap', title: rootText });
         const walk = (node: any, parentId?: string) => {
           if (!node?.element) return;
@@ -229,7 +230,7 @@ export function graphToMarkdownOutline(graph: BoardGraph): string {
 
   const notes = graph.nodes.filter(n => n.kind === 'note');
   if (notes.length) {
-    lines.push('## 笔记与想法');
+    lines.push(`## ${t('outline.sectionNotes')}`);
     for (const n of notes) {
       lines.push(`### ${n.title}`);
       if (n.content) lines.push(n.content);
@@ -239,7 +240,7 @@ export function graphToMarkdownOutline(graph: BoardGraph): string {
 
   const mindmaps = graph.nodes.filter(n => n.kind === 'mindmap');
   if (mindmaps.length) {
-    lines.push('## 思维导图');
+    lines.push(`## ${t('outline.sectionMindmaps')}`);
     const childMap = new Map<string, BoardNode[]>();
     for (const n of graph.nodes) {
       if (n.kind === 'mindmap-node' && n.parent) {
@@ -250,7 +251,7 @@ export function graphToMarkdownOutline(graph: BoardGraph): string {
     }
     const renderTree = (parentId: string, depth: number) => {
       for (const child of childMap.get(parentId) ?? []) {
-        lines.push(`${'  '.repeat(depth)}- ${child.title || '(空)'}`);
+        lines.push(`${'  '.repeat(depth)}- ${child.title || t('outline.emptyNode')}`);
         renderTree(child.id, depth + 1);
       }
     };
@@ -262,20 +263,25 @@ export function graphToMarkdownOutline(graph: BoardGraph): string {
 
   const frames = graph.nodes.filter(n => n.kind === 'frame');
   if (frames.length) {
-    lines.push('## Frame 与原型');
+    lines.push(`## ${t('outline.sectionFrames')}`);
     for (const f of frames) {
       const contained = graph.edges
         .filter(e => e.kind === 'contains' && e.from === f.id)
         .map(e => nodeById.get(e.to))
         .filter(Boolean);
-      lines.push(`- **${f.title}**${contained.length ? `（含 ${contained.map(c => c!.title).join('、')}）` : ''}`);
+      const suffix = contained.length
+        ? t('outline.containsList', {
+            items: contained.map(c => c!.title).join(', '),
+          })
+        : '';
+      lines.push(`- **${f.title}**${suffix}`);
     }
     lines.push('');
   }
 
   const bookmarks = graph.nodes.filter(n => n.kind === 'bookmark');
   if (bookmarks.length) {
-    lines.push('## 参考素材');
+    lines.push(`## ${t('outline.sectionBookmarks')}`);
     for (const b of bookmarks) {
       lines.push(`- [${b.title}](${b.content || '#'})`);
     }
@@ -284,7 +290,7 @@ export function graphToMarkdownOutline(graph: BoardGraph): string {
 
   const connectors = graph.edges.filter(e => e.kind === 'connector');
   if (connectors.length) {
-    lines.push('## 节点关系');
+    lines.push(`## ${t('outline.sectionRelations')}`);
     for (const c of connectors) {
       const a = nodeById.get(c.from)?.title || c.from;
       const b = nodeById.get(c.to)?.title || c.to;

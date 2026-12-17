@@ -30,6 +30,7 @@ import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
 import type { ExtensionType, Store, Workspace } from '@blocksuite/store';
 import { Bound } from '@blocksuite/global/gfx';
 import { effect, signal } from '@preact/signals-core';
+import { t } from '@thinkboard/i18n';
 import { Subject, type Subscription } from 'rxjs';
 
 import { getThinkBoardViewManager } from './extensions.js';
@@ -374,7 +375,7 @@ export function mountThinkBoardEditor(
           gfx.tool.setTool(NoteTool, {
             childFlavour: 'affine:paragraph',
             childType: 'text',
-            tip: '文本笔记',
+            tip: t('dock.noteTip'),
           });
           break;
         case 'text':

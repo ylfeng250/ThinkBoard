@@ -5,6 +5,7 @@ import {
   IndexedDBBlobSource,
   IndexedDBDocSource,
 } from '@blocksuite/sync';
+import { t } from '@thinkboard/i18n';
 
 import { getThinkBoardStoreManager } from './extensions.js';
 
@@ -53,7 +54,7 @@ export class ThinkBoardWorkspace {
     return this.collection.meta.docMetas
       .map(m => ({
         id: m.id,
-        title: m.title || '未命名白板',
+        title: m.title || t('common.untitledBoard'),
         createDate: m.createDate || Date.now(),
       }))
       .sort((a, b) => a.createDate - b.createDate);
@@ -94,7 +95,7 @@ export class ThinkBoardWorkspace {
     if (!store.root) {
       const meta = this.collection.meta.getDocMeta(id);
       const rootId = store.addBlock('affine:page', {
-        title: new Text(meta?.title || '未命名白板'),
+        title: new Text(meta?.title || t('common.untitledBoard')),
       });
       store.addBlock('affine:surface', {}, rootId);
     }

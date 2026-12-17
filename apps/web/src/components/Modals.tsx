@@ -1,3 +1,4 @@
+import { useI18n } from '@thinkboard/i18n/react';
 import { useState } from 'react';
 
 export function BookmarkModal({
@@ -7,6 +8,7 @@ export function BookmarkModal({
   onCancel: () => void;
   onConfirm: (data: { url: string; title: string; description: string }) => void;
 }) {
+  const { t } = useI18n();
   const [url, setUrl] = useState('https://');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -35,9 +37,9 @@ export function BookmarkModal({
         onClick={e => e.stopPropagation()}
         onSubmit={handleSubmit}
       >
-        <h3>添加网页素材卡片</h3>
+        <h3>{t('modal.bookmarkTitle')}</h3>
         <div className="tb-field">
-          <label>网页链接 (URL)</label>
+          <label>{t('modal.bookmarkUrlLabel')}</label>
           <input
             className="tb-input"
             type="url"
@@ -45,25 +47,25 @@ export function BookmarkModal({
             autoFocus
             value={url}
             onChange={e => setUrl(e.target.value)}
-            placeholder="https://example.com/article"
+            placeholder={t('modal.bookmarkUrlPlaceholder')}
           />
         </div>
         <div className="tb-field">
-          <label>标题（可选）</label>
+          <label>{t('modal.bookmarkTitleLabel')}</label>
           <input
             className="tb-input"
             value={title}
             onChange={e => setTitle(e.target.value)}
-            placeholder="自动使用域名作为标题"
+            placeholder={t('modal.bookmarkTitlePlaceholder')}
           />
         </div>
         <div className="tb-field">
-          <label>摘要备注（可选）</label>
+          <label>{t('modal.bookmarkDescLabel')}</label>
           <input
             className="tb-input"
             value={description}
             onChange={e => setDescription(e.target.value)}
-            placeholder="为什么收藏这条参考资料..."
+            placeholder={t('modal.bookmarkDescPlaceholder')}
           />
         </div>
         <div className="tb-modal-actions">
@@ -72,10 +74,10 @@ export function BookmarkModal({
             className="tb-btn-secondary"
             onClick={onCancel}
           >
-            取消
+            {t('common.cancel')}
           </button>
           <button type="submit" className="tb-btn-primary">
-            插入画布
+            {t('modal.bookmarkSubmit')}
           </button>
         </div>
       </form>
@@ -94,14 +96,15 @@ export function PrototypeEditorModal({
   onCancel: () => void;
   onSave: (html: string) => void;
 }) {
+  const { t } = useI18n();
   const [html, setHtml] = useState(initialHtml);
 
   return (
     <div className="tb-modal-backdrop" onClick={onCancel}>
       <div className="tb-modal wide" onClick={e => e.stopPropagation()}>
-        <h3>编辑原型 HTML · {title}</h3>
+        <h3>{t('modal.protoTitle', { title })}</h3>
         <div className="tb-field">
-          <label>单文件 HTML（运行在 sandbox=&quot;allow-scripts&quot; 沙箱中）</label>
+          <label>{t('modal.protoLabel')}</label>
           <textarea
             className="tb-textarea"
             value={html}
@@ -115,14 +118,14 @@ export function PrototypeEditorModal({
             className="tb-btn-secondary"
             onClick={onCancel}
           >
-            取消
+            {t('common.cancel')}
           </button>
           <button
             type="button"
             className="tb-btn-primary"
             onClick={() => onSave(html)}
           >
-            应用到画布
+            {t('common.apply')}
           </button>
         </div>
       </div>

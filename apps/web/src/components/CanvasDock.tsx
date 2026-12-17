@@ -3,6 +3,8 @@ import type {
   CanvasToolOptions,
   ConnectorStyleName,
 } from '@thinkboard/board-core';
+import type { TranslationKey } from '@thinkboard/i18n';
+import { useI18n } from '@thinkboard/i18n/react';
 import {
   ChevronUp,
   Circle,
@@ -48,20 +50,23 @@ interface CanvasDockProps {
 
 const SHAPE_OPTIONS: Array<{
   id: ShapeChoice;
-  label: string;
+  labelKey: TranslationKey;
   icon: typeof Square;
 }> = [
-  { id: 'roundedRect', label: '圆角矩形', icon: Square },
-  { id: 'rect', label: '直角矩形', icon: Square },
-  { id: 'ellipse', label: '椭圆 / 圆', icon: Circle },
-  { id: 'diamond', label: '菱形判断', icon: Diamond },
-  { id: 'triangle', label: '三角形', icon: Triangle },
+  { id: 'roundedRect', labelKey: 'dock.shapeRoundedRect', icon: Square },
+  { id: 'rect', labelKey: 'dock.shapeRect', icon: Square },
+  { id: 'ellipse', labelKey: 'dock.shapeEllipse', icon: Circle },
+  { id: 'diamond', labelKey: 'dock.shapeDiamond', icon: Diamond },
+  { id: 'triangle', labelKey: 'dock.shapeTriangle', icon: Triangle },
 ];
 
-const CONNECTOR_OPTIONS: Array<{ id: ConnectorStyleName; label: string }> = [
-  { id: 'curve', label: '平滑曲线' },
-  { id: 'orthogonal', label: '直角折线' },
-  { id: 'straight', label: '直线箭头' },
+const CONNECTOR_OPTIONS: Array<{
+  id: ConnectorStyleName;
+  labelKey: TranslationKey;
+}> = [
+  { id: 'curve', labelKey: 'dock.connectorCurve' },
+  { id: 'orthogonal', labelKey: 'dock.connectorOrthogonal' },
+  { id: 'straight', labelKey: 'dock.connectorStraight' },
 ];
 
 export function CanvasDock({
@@ -78,6 +83,7 @@ export function CanvasDock({
   onAddPrototype,
   onOpenBookmark,
 }: CanvasDockProps) {
+  const { t } = useI18n();
   const [openMenu, setOpenMenu] = useState<'shape' | 'connector' | 'pen' | null>(
     null
   );
@@ -100,20 +106,20 @@ export function CanvasDock({
   return (
     <>
       {/* Bottom-left: History + Zoom capsule */}
-      <div className="tb-zoom-dock" aria-label="视图与撤销控制">
+      <div className="tb-zoom-dock" aria-label={t('dock.historyZoomAria')}>
         <button
           className="tb-dock-mini"
           onClick={onUndo}
-          title="撤销 (⌘Z)"
-          aria-label="撤销"
+          title={t('dock.undo')}
+          aria-label={t('dock.undoAria')}
         >
           <Undo2 size={14} />
         </button>
         <button
           className="tb-dock-mini"
           onClick={onRedo}
-          title="重做 (⇧⌘Z)"
-          aria-label="重做"
+          title={t('dock.redo')}
+          aria-label={t('dock.redoAria')}
         >
           <Redo2 size={14} />
         </button>
@@ -121,38 +127,38 @@ export function CanvasDock({
         <button
           className="tb-dock-mini"
           onClick={onZoomOut}
-          title="缩小画布"
-          aria-label="缩小画布"
+          title={t('dock.zoomOut')}
+          aria-label={t('dock.zoomOut')}
         >
           <Minus size={14} />
         </button>
         <button
           className="tb-zoom-readout"
           onClick={onResetZoom}
-          title="点击重置为 100%"
+          title={t('dock.resetZoom')}
         >
           {Math.round(zoom * 100)}%
         </button>
         <button
           className="tb-dock-mini"
           onClick={onZoomIn}
-          title="放大画布"
-          aria-label="放大画布"
+          title={t('dock.zoomIn')}
+          aria-label={t('dock.zoomIn')}
         >
           <Plus size={14} />
         </button>
         <button
           className="tb-dock-mini"
           onClick={onFitToScreen}
-          title="居中适配画布"
-          aria-label="居中适配画布"
+          title={t('dock.fitToScreen')}
+          aria-label={t('dock.fitToScreen')}
         >
           <Maximize2 size={13} />
         </button>
       </div>
 
       {/* Bottom-center: ThinkBoard Studio Tool Dock */}
-      <nav className="tb-canvas-dock" aria-label="画布工具栏">
+      <nav className="tb-canvas-dock" aria-label={t('dock.toolbarAria')}>
         {/* Pointer & Pan */}
         <button
           className={`tb-tool-btn ${activeTool === 'default' ? 'active' : ''}`}
@@ -160,8 +166,8 @@ export function CanvasDock({
             setOpenMenu(null);
             onSelectTool('default');
           }}
-          title="选择 (V)"
-          aria-label="选择"
+          title={t('dock.select')}
+          aria-label={t('dock.selectAria')}
         >
           <MousePointer2 size={16} strokeWidth={1.9} />
           <span className="tb-kbd">V</span>
@@ -172,8 +178,8 @@ export function CanvasDock({
             setOpenMenu(null);
             onSelectTool('pan');
           }}
-          title="抓手拖拽 (H)"
-          aria-label="抓手"
+          title={t('dock.pan')}
+          aria-label={t('dock.panAria')}
         >
           <Hand size={16} strokeWidth={1.9} />
           <span className="tb-kbd">H</span>
@@ -188,8 +194,8 @@ export function CanvasDock({
             setOpenMenu(null);
             onSelectTool('text');
           }}
-          title="画布文字 (T)"
-          aria-label="画布文字"
+          title={t('dock.text')}
+          aria-label={t('dock.textAria')}
         >
           <Type size={16} strokeWidth={1.9} />
           <span className="tb-kbd">T</span>
@@ -200,18 +206,15 @@ export function CanvasDock({
             setOpenMenu(null);
             onSelectTool('affine:note');
           }}
-          title="放置笔记卡片 (N)"
-          aria-label="笔记卡片"
+          title={t('dock.note')}
+          aria-label={t('dock.noteAria')}
         >
           <StickyNote size={16} strokeWidth={1.9} />
           <span className="tb-kbd">N</span>
         </button>
 
         {/* Shape with popover */}
-        <div
-          className="tb-tool-group"
-          onClick={e => e.stopPropagation()}
-        >
+        <div className="tb-tool-group" onClick={e => e.stopPropagation()}>
           <button
             className={`tb-tool-btn has-sub ${activeTool === 'shape' ? 'active' : ''}`}
             onClick={() => {
@@ -222,15 +225,15 @@ export function CanvasDock({
                 setOpenMenu('shape');
               }
             }}
-            title="绘制图形 (S)"
-            aria-label="绘制图形"
+            title={t('dock.shape')}
+            aria-label={t('dock.shapeAria')}
           >
             <ActiveShapeIcon size={16} strokeWidth={1.9} />
             <ChevronUp size={10} className="tb-sub-caret" />
           </button>
           {openMenu === 'shape' && (
             <div className="tb-dock-popover">
-              <div className="tb-popover-title">图形样式</div>
+              <div className="tb-popover-title">{t('dock.shapeMenuTitle')}</div>
               <div className="tb-popover-grid">
                 {SHAPE_OPTIONS.map(opt => {
                   const Icon = opt.icon;
@@ -245,7 +248,7 @@ export function CanvasDock({
                       }}
                     >
                       <Icon size={14} strokeWidth={1.9} />
-                      <span>{opt.label}</span>
+                      <span>{t(opt.labelKey as 'dock.shapeRect')}</span>
                     </button>
                   );
                 })}
@@ -255,10 +258,7 @@ export function CanvasDock({
         </div>
 
         {/* Connector with popover */}
-        <div
-          className="tb-tool-group"
-          onClick={e => e.stopPropagation()}
-        >
+        <div className="tb-tool-group" onClick={e => e.stopPropagation()}>
           <button
             className={`tb-tool-btn has-sub ${activeTool === 'connector' ? 'active' : ''}`}
             onClick={() => {
@@ -269,15 +269,17 @@ export function CanvasDock({
                 setOpenMenu('connector');
               }
             }}
-            title="关系连线 (C)"
-            aria-label="关系连线"
+            title={t('dock.connector')}
+            aria-label={t('dock.connectorAria')}
           >
             <Spline size={16} strokeWidth={1.9} />
             <ChevronUp size={10} className="tb-sub-caret" />
           </button>
           {openMenu === 'connector' && (
             <div className="tb-dock-popover">
-              <div className="tb-popover-title">连线类型</div>
+              <div className="tb-popover-title">
+                {t('dock.connectorMenuTitle')}
+              </div>
               <div className="tb-popover-list">
                 {CONNECTOR_OPTIONS.map(opt => (
                   <button
@@ -289,7 +291,7 @@ export function CanvasDock({
                       setOpenMenu(null);
                     }}
                   >
-                    <span>{opt.label}</span>
+                    <span>{t(opt.labelKey as 'dock.connectorCurve')}</span>
                   </button>
                 ))}
               </div>
@@ -298,10 +300,7 @@ export function CanvasDock({
         </div>
 
         {/* Pen / Highlighter with popover */}
-        <div
-          className="tb-tool-group"
-          onClick={e => e.stopPropagation()}
-        >
+        <div className="tb-tool-group" onClick={e => e.stopPropagation()}>
           <button
             className={`tb-tool-btn has-sub ${isPenActive ? 'active' : ''}`}
             onClick={() => {
@@ -312,8 +311,8 @@ export function CanvasDock({
                 setOpenMenu('pen');
               }
             }}
-            title="自由手绘 (P)"
-            aria-label="自由手绘"
+            title={t('dock.pen')}
+            aria-label={t('dock.penAria')}
           >
             {penMode === 'highlighter' ? (
               <Highlighter size={16} strokeWidth={1.9} />
@@ -324,7 +323,7 @@ export function CanvasDock({
           </button>
           {openMenu === 'pen' && (
             <div className="tb-dock-popover">
-              <div className="tb-popover-title">画笔模式</div>
+              <div className="tb-popover-title">{t('dock.penMenuTitle')}</div>
               <div className="tb-popover-list">
                 <button
                   className={`tb-popover-item ${penMode === 'brush' ? 'selected' : ''}`}
@@ -335,7 +334,7 @@ export function CanvasDock({
                   }}
                 >
                   <PenTool size={14} />
-                  <span>钢笔 / 细线</span>
+                  <span>{t('dock.penBrush')}</span>
                 </button>
                 <button
                   className={`tb-popover-item ${penMode === 'highlighter' ? 'selected' : ''}`}
@@ -346,7 +345,7 @@ export function CanvasDock({
                   }}
                 >
                   <Highlighter size={14} />
-                  <span>荧光标记笔</span>
+                  <span>{t('dock.penHighlighter')}</span>
                 </button>
               </div>
             </div>
@@ -360,8 +359,8 @@ export function CanvasDock({
             setOpenMenu(null);
             onSelectTool('eraser');
           }}
-          title="橡皮擦 (E)"
-          aria-label="橡皮擦"
+          title={t('dock.eraser')}
+          aria-label={t('dock.eraserAria')}
         >
           <Eraser size={16} strokeWidth={1.9} />
           <span className="tb-kbd">E</span>
@@ -372,8 +371,8 @@ export function CanvasDock({
             setOpenMenu(null);
             onSelectTool('frame');
           }}
-          title="画板分区 Frame (F)"
-          aria-label="分区 Frame"
+          title={t('dock.frame')}
+          aria-label={t('dock.frameAria')}
         >
           <Frame size={16} strokeWidth={1.9} />
           <span className="tb-kbd">F</span>
@@ -388,10 +387,10 @@ export function CanvasDock({
             setOpenMenu(null);
             onAddMindmap();
           }}
-          title="一键插入思维导图"
+          title={t('dock.mindmapTitle')}
         >
           <GitFork size={14} strokeWidth={2} />
-          <span>脑图</span>
+          <span>{t('dock.mindmap')}</span>
         </button>
         <button
           className="tb-tool-chip accent"
@@ -399,10 +398,10 @@ export function CanvasDock({
             setOpenMenu(null);
             onAddPrototype();
           }}
-          title="一键插入 HTML 沙箱原型 Frame"
+          title={t('dock.prototypeTitle')}
         >
           <LayoutTemplate size={14} strokeWidth={2} />
-          <span>原型</span>
+          <span>{t('dock.prototype')}</span>
         </button>
         <button
           className="tb-tool-btn"
@@ -410,8 +409,8 @@ export function CanvasDock({
             setOpenMenu(null);
             onOpenBookmark();
           }}
-          title="插入网页素材卡片"
-          aria-label="插入网页素材"
+          title={t('dock.bookmarkTitle')}
+          aria-label={t('dock.bookmarkAria')}
         >
           <Globe size={15} strokeWidth={1.9} />
         </button>

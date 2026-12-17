@@ -3,6 +3,7 @@ import {
   type BoardNode,
   graphToMarkdownOutline,
 } from '@thinkboard/board-core';
+import { useI18n } from '@thinkboard/i18n/react';
 import { Check, Code2, Copy, GitBranch, Network, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -17,10 +18,15 @@ export function OutlineDrawer({
   onClose,
   onEditPrototype,
 }: OutlineDrawerProps) {
+  const { t, locale } = useI18n();
   const [tab, setTab] = useState<'structure' | 'markdown' | 'json'>('structure');
   const [copied, setCopied] = useState(false);
 
-  const markdown = useMemo(() => graphToMarkdownOutline(graph), [graph]);
+  const markdown = useMemo(
+    () => graphToMarkdownOutline(graph),
+    // Re-compute localized headings whenever locale changes
+    [graph, locale]
+  );
   const jsonText = useMemo(() => JSON.stringify(graph, null, 2), [graph]);
 
   const nodeById = useMemo(
@@ -42,26 +48,32 @@ export function OutlineDrawer({
   };
 
   return (
-    <aside className="tb-drawer" aria-label="语义大纲">
+    <aside className="tb-drawer" aria-label={t('outline.aria')}>
       <div className="tb-drawer-head">
         <div className="tb-drawer-title-row">
           <div className="tb-drawer-title">
             <Network size={15} />
-            <span>AI 语义大纲</span>
+            <span>{t('outline.title')}</span>
           </div>
           <button
             className="tb-icon-btn sm"
             onClick={onClose}
-            title="关闭语义大纲"
+            title={t('outline.close')}
           >
             <X size={15} />
           </button>
         </div>
 
         <div className="tb-stats-row">
-          <span className="tb-chip accent">{graph.nodes.length} 节点</span>
-          <span className="tb-chip">{graph.edges.length} 关系</span>
-          <span className="tb-chip">{prototypes.length} 原型</span>
+          <span className="tb-chip accent">
+            {t('outline.nodesCount', { count: graph.nodes.length })}
+          </span>
+          <span className="tb-chip">
+            {t('outline.edgesCount', { count: graph.edges.length })}
+          </span>
+          <span className="tb-chip">
+            {t('outline.prototypesCount', { count: prototypes.length })}
+          </span>
         </div>
 
         <div className="tb-segmented" style={{ width: '100%' }}>
@@ -70,21 +82,21 @@ export function OutlineDrawer({
             style={{ flex: 1, justifyContent: 'center' }}
             onClick={() => setTab('structure')}
           >
-            结构
+            {t('outline.tabStructure')}
           </button>
           <button
             className={`tb-seg-btn ${tab === 'markdown' ? 'active' : ''}`}
             style={{ flex: 1, justifyContent: 'center' }}
             onClick={() => setTab('markdown')}
           >
-            Markdown
+            {t('outline.tabMarkdown')}
           </button>
           <button
             className={`tb-seg-btn ${tab === 'json' ? 'active' : ''}`}
             style={{ flex: 1, justifyContent: 'center' }}
             onClick={() => setTab('json')}
           >
-            JSON
+            {t('outline.tabJson')}
           </button>
         </div>
       </div>
@@ -94,7 +106,9 @@ export function OutlineDrawer({
           <>
             {notes.length > 0 && (
               <section>
-                <div className="tb-group-title">笔记卡片 ({notes.length})</div>
+                <div className="tb-group-title">
+                  {t('outline.groupNotes', { count: notes.length })}
+                </div>
                 <div className="tb-node-list">
                   {notes.map(n => (
                     <div key={n.id} className="tb-node-card">
@@ -110,7 +124,9 @@ export function OutlineDrawer({
 
             {mindmaps.length > 0 && (
               <section>
-                <div className="tb-group-title">思维导图 ({mindmaps.length})</div>
+                <div className="tb-group-title">
+                  {t('outline.groupMindmaps', { count: mindmaps.length })}
+                </div>
                 <div className="tb-node-list">
                   {mindmaps.map(mm => {
                     const count = graph.nodes.filter(
@@ -120,7 +136,9 @@ export function OutlineDrawer({
                       <div key={mm.id} className="tb-node-card">
                         <div className="tb-node-card-top">
                           <span className="tb-node-card-title">{mm.title}</span>
-                          <span className="tb-chip">{count} 分支</span>
+                          <span className="tb-chip">
+                            {t('outline.branchesCount', { count })}
+                          </span>
                         </div>
                       </div>
                     );
@@ -132,7 +150,7 @@ export function OutlineDrawer({
             {prototypes.length > 0 && (
               <section>
                 <div className="tb-group-title">
-                  HTML 沙箱原型 ({prototypes.length})
+                  {t('outline.groupPrototypes', { count: prototypes.length })}
                 </div>
                 <div className="tb-node-list">
                   {prototypes.map(p => (
@@ -145,11 +163,13 @@ export function OutlineDrawer({
                           onClick={() => onEditPrototype(p)}
                         >
                           <Code2 size={12} />
-                          编辑 HTML
+                          {t('outline.editHtml')}
                         </button>
                       </div>
                       <div className="tb-node-card-sub">
-                        sandbox=&quot;allow-scripts&quot; · {(p.content?.length ?? 0)} chars
+                        {t('outline.sandboxChars', {
+                          count: p.content?.length ?? 0,
+                        })}
                       </div>
                     </div>
                   ))}
@@ -159,7 +179,9 @@ export function OutlineDrawer({
 
             {bookmarks.length > 0 && (
               <section>
-                <div className="tb-group-title">网页素材 ({bookmarks.length})</div>
+                <div className="tb-group-title">
+                  {t('outline.groupBookmarks', { count: bookmarks.length })}
+                </div>
                 <div className="tb-node-list">
                   {bookmarks.map(b => (
                     <div key={b.id} className="tb-node-card">
@@ -175,7 +197,9 @@ export function OutlineDrawer({
 
             {connectors.length > 0 && (
               <section>
-                <div className="tb-group-title">节点关系 ({connectors.length})</div>
+                <div className="tb-group-title">
+                  {t('outline.groupEdges', { count: connectors.length })}
+                </div>
                 <div className="tb-node-list">
                   {connectors.map(e => (
                     <div key={e.id} className="tb-node-card">
@@ -203,10 +227,8 @@ export function OutlineDrawer({
 
             {graph.nodes.length === 0 && (
               <div className="tb-node-card">
-                <div className="tb-node-card-title">画布为空</div>
-                <div className="tb-node-card-sub">
-                  点击顶部工具栏快速添加笔记、脑图或交互原型，大纲会自动同步更新。
-                </div>
+                <div className="tb-node-card-title">{t('outline.emptyTitle')}</div>
+                <div className="tb-node-card-sub">{t('outline.emptyDesc')}</div>
               </div>
             )}
           </>
@@ -217,7 +239,7 @@ export function OutlineDrawer({
             <div className="tb-copy-bar">
               <button className="tb-btn-secondary" onClick={handleCopy}>
                 {copied ? <Check size={13} /> : <Copy size={13} />}
-                {copied ? '已复制' : '复制 Markdown'}
+                {copied ? t('common.copied') : t('outline.copyMarkdown')}
               </button>
             </div>
             <pre className="tb-code-box">{markdown}</pre>
@@ -229,7 +251,7 @@ export function OutlineDrawer({
             <div className="tb-copy-bar">
               <button className="tb-btn-secondary" onClick={handleCopy}>
                 {copied ? <Check size={13} /> : <Copy size={13} />}
-                {copied ? '已复制' : '复制 JSON'}
+                {copied ? t('common.copied') : t('outline.copyJson')}
               </button>
             </div>
             <pre className="tb-code-box">{jsonText}</pre>

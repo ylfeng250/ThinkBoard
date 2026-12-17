@@ -3,6 +3,7 @@ import { MarkdownAdapterFactoryIdentifier } from '@blocksuite/affine-shared/adap
 import type { BlockStdScope } from '@blocksuite/std';
 import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
 import { Text } from '@blocksuite/store';
+import { getLocale, t } from '@thinkboard/i18n';
 
 import { buildBoardGraph, graphToMarkdownOutline } from './graph.js';
 
@@ -11,8 +12,10 @@ export type MindmapInput = {
   children?: MindmapInput[];
 };
 
-const DEFAULT_PROTOTYPE_HTML = `<!doctype html>
-<html lang="zh-CN">
+function buildDefaultPrototypeHtml(): string {
+  const lang = getLocale();
+  return `<!doctype html>
+<html lang="${lang}">
 <head>
   <meta charset="utf-8" />
   <style>
@@ -64,30 +67,35 @@ const DEFAULT_PROTOTYPE_HTML = `<!doctype html>
   </style>
 </head>
 <body>
-  <div class="badge">● 交互原型 · Sandbox iframe</div>
+  <div class="badge">${t('board.protoHtmlBadge')}</div>
   <div>
-    <h2>想法捕获 → 原型预览</h2>
-    <p>这段 HTML 运行在无同源权限的沙箱 iframe 中，可在右上角点击编辑实时迭代。</p>
+    <h2>${t('board.protoHtmlHeading')}</h2>
+    <p>${t('board.protoHtmlSub')}</p>
   </div>
   <div class="card">
     <div class="row">
-      <input id="inp" placeholder="输入一条新灵感，回车添加..." />
-      <button id="add">添加</button>
+      <input id="inp" placeholder="${t('board.protoHtmlPlaceholder')}" />
+      <button id="add">${t('board.protoHtmlAddBtn')}</button>
     </div>
     <ul id="list">
-      <li><span>语音输入自动转为白板节点</span><span class="tag">P5 AI</span></li>
-      <li><span>MCP 让外部 Agent 直接操作白板</span><span class="tag">P6 MCP</span></li>
+      <li><span>${t('board.protoHtmlItem1')}</span><span class="tag">P5 AI</span></li>
+      <li><span>${t('board.protoHtmlItem2')}</span><span class="tag">P6 MCP</span></li>
     </ul>
   </div>
   <script>
     const inp = document.getElementById('inp');
     const list = document.getElementById('list');
+    const tagText = ${JSON.stringify(t('board.protoHtmlNewTag'))};
     const add = () => {
       const v = inp.value.trim();
       if (!v) return;
       const li = document.createElement('li');
-      li.innerHTML = '<span></span><span class="tag">新灵感</span>';
-      li.firstChild.textContent = v;
+      const s1 = document.createElement('span');
+      s1.textContent = v;
+      const s2 = document.createElement('span');
+      s2.className = 'tag';
+      s2.textContent = tagText;
+      li.append(s1, s2);
       list.prepend(li);
       inp.value = '';
     };
@@ -96,6 +104,7 @@ const DEFAULT_PROTOTYPE_HTML = `<!doctype html>
   </script>
 </body>
 </html>`;
+}
 
 export class BoardOps {
   constructor(private readonly std: BlockStdScope) {}
@@ -210,7 +219,7 @@ export class BoardOps {
       if (!input.title && !input.body && !(input.bullets?.length)) {
         this.store.addBlock(
           'affine:paragraph',
-          { text: new Text('写下你的想法...') },
+          { text: new Text(t('board.defaultThoughtPlaceholder')) },
           noteId
         );
       }
@@ -247,7 +256,7 @@ export class BoardOps {
         'affine:frame',
         {
           xywh: JSON.stringify([x, y, w, h]),
-          title: new Text(input?.title || '原型 Frame'),
+          title: new Text(input?.title || t('board.defaultPrototypeFrameTitle')),
         } as any,
         surfaceId
       );
@@ -256,9 +265,9 @@ export class BoardOps {
         {
           xywh: JSON.stringify([x + 24, y + 36, w - 48, h - 60]),
           style: 'html',
-          caption: input?.title || '交互原型',
-          design: input?.title || 'ThinkBoard 沙箱原型',
-          html: input?.html ?? DEFAULT_PROTOTYPE_HTML,
+          caption: input?.title || t('board.defaultPrototypeTitle'),
+          design: input?.title || t('board.defaultPrototypeTitle'),
+          html: input?.html ?? buildDefaultPrototypeHtml(),
         } as any,
         surfaceId
       );
@@ -332,13 +341,13 @@ export class BoardOps {
    */
   seedWelcomeBoard() {
     const noteId = this.addThought({
-      title: '欢迎使用 ThinkBoard',
-      body: '一块完全独立、本地优先、面向 AI 语义设计的无限思考白板。',
+      title: t('board.welcomeNoteTitle'),
+      body: t('board.welcomeNoteBody'),
       bullets: [
-        '左侧管理多块白板，数据实时保存在本地 IndexedDB',
-        '顶部一键插入想法、脑图、交互原型 Frame 或网页素材',
-        '底部工具栏支持手绘、图形、连线、自由文本与缩放',
-        '右侧大纲面板实时将画布转为 AI 友好的语义结构',
+        t('board.welcomeBullet1'),
+        t('board.welcomeBullet2'),
+        t('board.welcomeBullet3'),
+        t('board.welcomeBullet4'),
       ],
       xywh: [0, 0, 430, 310],
     });
@@ -346,28 +355,43 @@ export class BoardOps {
     const mindmapId = this.addMindmap({
       xywh: [0, 520, 0, 0],
       tree: {
-        text: '思考工作流',
+        text: t('board.welcomeMindmapRoot'),
         children: [
-          { text: '随手记录', children: [{ text: '笔记卡片' }, { text: '网页素材' }] },
-          { text: '结构发散', children: [{ text: '思维导图' }, { text: '关系连线' }] },
-          { text: '想法 → 原型', children: [{ text: 'HTML 沙箱' }] },
+          {
+            text: t('board.welcomeMindmapB1'),
+            children: [
+              { text: t('board.welcomeMindmapB1C1') },
+              { text: t('board.welcomeMindmapB1C2') },
+            ],
+          },
+          {
+            text: t('board.welcomeMindmapB2'),
+            children: [
+              { text: t('board.welcomeMindmapB2C1') },
+              { text: t('board.welcomeMindmapB2C2') },
+            ],
+          },
+          {
+            text: t('board.welcomeMindmapB3'),
+            children: [{ text: t('board.welcomeMindmapB3C1') }],
+          },
         ],
       },
     });
 
     const { frameId } = this.addPrototypeFrame({
-      title: '交互原型 Frame',
+      title: t('board.welcomeProtoFrameTitle'),
       xywh: [780, 0, 520, 460],
     });
 
     this.addBookmark({
       url: 'https://github.com/ylfeng250/ThinkBoard',
-      title: 'ThinkBoard — AI 友好思考白板',
-      description: '独立部署在 Cloudflare Pages，支持多白板、脑图、连线与沙箱原型预览。',
+      title: t('board.welcomeBookmarkTitle'),
+      description: t('board.welcomeBookmarkDesc'),
       xywh: [780, 504, 520, 114],
     });
 
-    this.linkNodes(noteId, frameId, '生成原型');
+    this.linkNodes(noteId, frameId, t('board.welcomeConnectorLabel'));
     return { noteId, mindmapId, frameId };
   }
 }

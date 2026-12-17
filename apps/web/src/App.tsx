@@ -9,10 +9,13 @@ import {
   type ThinkBoardTheme,
   ThinkBoardWorkspace,
 } from '@thinkboard/board-core';
+import { t as globalT } from '@thinkboard/i18n';
+import { useI18n } from '@thinkboard/i18n/react';
 import {
   Download,
   FileText,
   Image as ImageIcon,
+  Languages,
   LayoutGrid,
   Moon,
   Network,
@@ -42,6 +45,8 @@ function downloadText(content: string, filename: string, mime: string) {
 }
 
 export function App() {
+  const { locale, toggleLocale, t } = useI18n();
+
   const mountRef = useRef<HTMLDivElement | null>(null);
   const workspaceRef = useRef<ThinkBoardWorkspace | null>(null);
   const editorRef = useRef<ThinkBoardEditorHandle | null>(null);
@@ -102,7 +107,7 @@ export function App() {
 
       const meta = ws.listBoards().find(b => b.id === boardId);
       setActiveId(boardId);
-      setTitleDraft(meta?.title ?? '未命名白板');
+      setTitleDraft(meta?.title ?? globalT('common.untitledBoard'));
       localStorage.setItem(ACTIVE_BOARD_KEY, boardId);
 
       const handle = mountThinkBoardEditor(mount, {
@@ -115,7 +120,7 @@ export function App() {
           void openBoardById(targetId);
         },
         onGraphChange: g => setGraph(g),
-        onToolChange: t => setActiveTool(t),
+        onToolChange: tool => setActiveTool(tool),
         onZoomChange: z => setZoom(z),
       });
       editorRef.current = handle;
@@ -168,7 +173,10 @@ export function App() {
       let isFresh = false;
 
       if (list.length === 0) {
-        const created = await ws.createBoard('欢迎使用 ThinkBoard', 'board:welcome');
+        const created = await ws.createBoard(
+          globalT('board.welcomeBoardTitle'),
+          'board:welcome'
+        );
         initialId = created.meta.id;
         isFresh = true;
         list = ws.listBoards();
@@ -209,17 +217,19 @@ export function App() {
     const ws = workspaceRef.current;
     if (!ws) return;
     const nextIdx = boards.length + 1;
-    const created = await ws.createBoard(`思考白板 ${nextIdx}`);
+    const created = await ws.createBoard(
+      t('board.newBoardPrefix', { index: nextIdx })
+    );
     refreshBoards();
     await openBoardById(created.meta.id, false);
-    showToast(`已新建「${created.meta.title}」`);
+    showToast(t('toast.createdBoard', { title: created.meta.title }));
   };
 
   const handleDeleteBoard = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const ws = workspaceRef.current;
     if (!ws || boards.length <= 1) {
-      showToast('至少保留一块白板');
+      showToast(t('toast.keepAtLeastOne'));
       return;
     }
     ws.deleteBoard(id);
@@ -227,11 +237,11 @@ export function App() {
     if (id === activeId && next[0]) {
       await openBoardById(next[0].id, false);
     }
-    showToast('已删除白板');
+    showToast(t('toast.deletedBoard'));
   };
 
   const commitTitle = () => {
-    const cleaned = titleDraft.trim() || '未命名白板';
+    const cleaned = titleDraft.trim() || t('common.untitledBoard');
     setTitleDraft(cleaned);
     if (workspaceRef.current && activeId) {
       workspaceRef.current.renameBoard(activeId, cleaned);
@@ -256,32 +266,36 @@ export function App() {
     if (mode !== 'edgeless') handleModeChange('edgeless');
     ed.ops.addMindmap({
       tree: {
-        text: '核心主题',
+        text: t('board.mindmapNewRoot'),
         children: [
-          { text: '维度一' },
-          { text: '维度二' },
-          { text: '维度三' },
+          { text: t('board.mindmapBranch1') },
+          { text: t('board.mindmapBranch2') },
+          { text: t('board.mindmapBranch3') },
         ],
       },
     });
     window.setTimeout(() => setGraph(ed.getGraph()), 120);
-    showToast('已添加思维导图（Tab 子节点 / Enter 兄弟节点）');
+    showToast(t('toast.addedMindmap'));
   };
 
   const handleAddPrototype = () => {
     const ed = editorRef.current;
     if (!ed) return;
     if (mode !== 'edgeless') handleModeChange('edgeless');
-    ed.ops.addPrototypeFrame({ title: '原型 Frame' });
+    ed.ops.addPrototypeFrame({ title: t('board.defaultPrototypeFrameTitle') });
     setGraph(ed.getGraph());
-    showToast('已创建沙箱原型 Frame');
+    showToast(t('toast.addedPrototype'));
   };
 
   const handleExportMd = async () => {
     if (!editorRef.current) return;
     const md = await editorRef.current.ops.exportMarkdown();
-    downloadText(md, `${titleDraft || 'thinkboard'}.md`, 'text/markdown;charset=utf-8');
-    showToast('已导出 Markdown');
+    downloadText(
+      md,
+      `${titleDraft || 'thinkboard'}.md`,
+      'text/markdown;charset=utf-8'
+    );
+    showToast(t('toast.exportedMarkdown'));
   };
 
   const handleExportJson = () => {
@@ -292,20 +306,20 @@ export function App() {
       `${titleDraft || 'thinkboard'}.graph.json`,
       'application/json;charset=utf-8'
     );
-    showToast('已导出语义图 JSON');
+    showToast(t('toast.exportedJson'));
   };
 
   const handleExportPng = async () => {
     if (!editorRef.current) return;
     if (mode !== 'edgeless') {
-      showToast('请先切换到白板模式再导出 PNG');
+      showToast(t('toast.pngRequiresBoardMode'));
       return;
     }
     try {
       await editorRef.current.ops.exportPng();
-      showToast('已导出画布 PNG');
+      showToast(t('toast.exportedPng'));
     } catch {
-      showToast('PNG 导出失败，请重试');
+      showToast(t('toast.pngFailed'));
     }
   };
 
@@ -328,14 +342,14 @@ export function App() {
               </svg>
             </div>
             <div>
-              <div className="tb-brand-name">ThinkBoard</div>
-              <div className="tb-brand-sub">AI 友好思考白板</div>
+              <div className="tb-brand-name">{t('meta.appName')}</div>
+              <div className="tb-brand-sub">{t('meta.tagline')}</div>
             </div>
           </div>
           <button
             className="tb-icon-btn sm"
             onClick={() => setSidebarOpen(false)}
-            title="收起侧边栏"
+            title={t('sidebar.collapse')}
           >
             <PanelLeft size={15} />
           </button>
@@ -343,10 +357,12 @@ export function App() {
 
         <button className="tb-new-btn" onClick={handleCreateBoard}>
           <Plus size={15} />
-          <span>新建白板</span>
+          <span>{t('sidebar.newBoard')}</span>
         </button>
 
-        <div className="tb-sidebar-section-label">我的白板 ({boards.length})</div>
+        <div className="tb-sidebar-section-label">
+          {t('sidebar.myBoards', { count: boards.length })}
+        </div>
 
         <div className="tb-board-list">
           {boards.map(b => (
@@ -362,7 +378,7 @@ export function App() {
                   <button
                     className="tb-icon-btn sm danger"
                     onClick={e => void handleDeleteBoard(b.id, e)}
-                    title="删除白板"
+                    title={t('sidebar.deleteBoard')}
                   >
                     <Trash2 size={13} />
                   </button>
@@ -373,7 +389,7 @@ export function App() {
         </div>
 
         <div className="tb-sidebar-footer">
-          <span className="tb-status-dot">本地存储就绪</span>
+          <span className="tb-status-dot">{t('sidebar.localReady')}</span>
           <span>v0.1</span>
         </div>
       </aside>
@@ -388,7 +404,7 @@ export function App() {
               <button
                 className="tb-icon-btn"
                 onClick={() => setSidebarOpen(true)}
-                title="展开白板列表"
+                title={t('sidebar.expand')}
               >
                 <PanelLeft size={16} />
               </button>
@@ -403,7 +419,7 @@ export function App() {
                   (e.target as HTMLInputElement).blur();
                 }
               }}
-              aria-label="白板名称"
+              aria-label={t('topbar.boardNameAria')}
             />
             <span className="tb-divider" />
             <div className="tb-segmented" role="tablist">
@@ -412,27 +428,27 @@ export function App() {
                 onClick={() => handleModeChange('edgeless')}
               >
                 <LayoutGrid size={13} />
-                <span>白板</span>
+                <span>{t('topbar.modeBoard')}</span>
               </button>
               <button
                 className={`tb-seg-btn ${mode === 'page' ? 'active' : ''}`}
                 onClick={() => handleModeChange('page')}
               >
                 <FileText size={13} />
-                <span>文档</span>
+                <span>{t('topbar.modeDoc')}</span>
               </button>
             </div>
           </div>
 
-          {/* Right: Outline + Export + Theme */}
+          {/* Right: Outline + Export + Language + Theme */}
           <div className="tb-pill">
             <button
               className={`tb-btn ${outlineOpen ? 'active' : ''}`}
               onClick={() => setOutlineOpen(v => !v)}
-              title="查看实时 AI 语义大纲"
+              title={t('topbar.outlineTitle')}
             >
               <Network size={14} />
-              <span className="tb-hide-sm">大纲</span>
+              <span className="tb-hide-sm">{t('topbar.outline')}</span>
             </button>
 
             <div className="tb-dropdown-wrap">
@@ -442,7 +458,7 @@ export function App() {
                   e.stopPropagation();
                   setExportOpen(v => !v);
                 }}
-                title="导出"
+                title={t('topbar.exportTitle')}
               >
                 <Download size={15} />
               </button>
@@ -456,7 +472,7 @@ export function App() {
                     }}
                   >
                     <FileText size={14} />
-                    <span>导出 Markdown (.md)</span>
+                    <span>{t('topbar.exportMarkdown')}</span>
                   </button>
                   <button
                     className="tb-dropdown-item"
@@ -466,7 +482,7 @@ export function App() {
                     }}
                   >
                     <Network size={14} />
-                    <span>导出语义图 (.json)</span>
+                    <span>{t('topbar.exportJson')}</span>
                   </button>
                   <button
                     className="tb-dropdown-item"
@@ -476,16 +492,31 @@ export function App() {
                     }}
                   >
                     <ImageIcon size={14} />
-                    <span>导出画布图片 (.png)</span>
+                    <span>{t('topbar.exportPng')}</span>
                   </button>
                 </div>
               )}
             </div>
 
             <button
+              className="tb-lang-btn"
+              onClick={() => toggleLocale()}
+              title={t('topbar.switchLanguage')}
+              aria-label={t('topbar.switchLanguage')}
+              data-locale={locale}
+            >
+              <Languages size={14} />
+              <span>{locale === 'zh-CN' ? 'EN' : '中'}</span>
+            </button>
+
+            <button
               className="tb-icon-btn"
-              onClick={() => setTheme(t => (t === 'light' ? 'dark' : 'light'))}
-              title={theme === 'light' ? '切换深色模式' : '切换浅色模式'}
+              onClick={() => setTheme(tMode => (tMode === 'light' ? 'dark' : 'light'))}
+              title={
+                theme === 'light'
+                  ? t('topbar.switchToDark')
+                  : t('topbar.switchToLight')
+              }
             >
               {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
             </button>
@@ -545,21 +576,21 @@ export function App() {
             if (mode !== 'edgeless') handleModeChange('edgeless');
             ed.ops.addBookmark(data);
             setGraph(ed.getGraph());
-            showToast('已添加网页卡片');
+            showToast(t('toast.addedBookmark'));
           }}
         />
       )}
 
       {editingProto && (
         <PrototypeEditorModal
-          title={editingProto.title || 'HTML 原型'}
+          title={editingProto.title || t('modal.protoFallbackTitle')}
           initialHtml={editingProto.content || ''}
           onCancel={() => setEditingProto(null)}
           onSave={html => {
             editorRef.current?.ops.updatePrototypeHtml(editingProto.id, html);
             if (editorRef.current) setGraph(editorRef.current.getGraph());
             setEditingProto(null);
-            showToast('已更新原型 HTML');
+            showToast(t('toast.updatedPrototype'));
           }}
         />
       )}

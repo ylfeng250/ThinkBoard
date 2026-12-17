@@ -111,6 +111,8 @@ body,
   min-width: 0;
   height: 100%;
   overflow: hidden;
+  container-type: inline-size;
+  container-name: canvas-stage;
 }
 
 .tb-editor-mount {
@@ -485,6 +487,28 @@ body,
 .tb-icon-btn.danger:hover {
   background: var(--tb-danger-soft);
   color: var(--tb-danger);
+}
+
+.tb-lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--tb-text-secondary);
+  font-family: var(--tb-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tb-lang-btn:hover {
+  background: var(--tb-surface-hover);
+  color: var(--tb-text);
 }
 
 /* Dropdown Menu */
@@ -1048,6 +1072,16 @@ body,
   background: var(--tb-accent-soft);
   color: var(--tb-accent);
   font-weight: 600;
+}
+
+@container canvas-stage (max-width: 1060px) {
+  .tb-zoom-dock {
+    display: none;
+  }
+  .tb-minimap,
+  .tb-minimap-toggle {
+    bottom: 74px;
+  }
 }
 
 @media (max-width: 1120px) {

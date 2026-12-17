@@ -3,6 +3,7 @@ import type {
   ThinkBoardEditorHandle,
   ThinkBoardTheme,
 } from '@thinkboard/board-core';
+import { useI18n } from '@thinkboard/i18n/react';
 import { LocateFixed, Map as MapIcon, Minimize2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -68,6 +69,7 @@ interface CanvasMinimapProps {
 }
 
 export function CanvasMinimap({ editor, theme, boardKey }: CanvasMinimapProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState<boolean>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === '0') return false;
@@ -195,8 +197,8 @@ export function CanvasMinimap({ editor, theme, boardKey }: CanvasMinimapProps) {
       <button
         className="tb-minimap-toggle"
         onClick={() => toggleOpen(true)}
-        title="展开画布缩略图导航"
-        aria-label="展开画布缩略图导航"
+        title={t('minimap.expand')}
+        aria-label={t('minimap.expand')}
       >
         <MapIcon size={16} />
       </button>
@@ -204,23 +206,23 @@ export function CanvasMinimap({ editor, theme, boardKey }: CanvasMinimapProps) {
   }
 
   return (
-    <div className="tb-minimap" aria-label="画布缩略图导航">
+    <div className="tb-minimap" aria-label={t('minimap.aria')}>
       <div className="tb-minimap-bar">
-        <span className="tb-minimap-label">画布导航</span>
+        <span className="tb-minimap-label">{t('minimap.title')}</span>
         <div className="tb-minimap-actions">
           <button
             className="tb-minimap-btn"
             onClick={() => editor?.fitToScreen()}
-            title="定位全部内容"
-            aria-label="定位全部内容"
+            title={t('minimap.locateAll')}
+            aria-label={t('minimap.locateAll')}
           >
             <LocateFixed size={12} />
           </button>
           <button
             className="tb-minimap-btn"
             onClick={() => toggleOpen(false)}
-            title="收起缩略图"
-            aria-label="收起缩略图"
+            title={t('minimap.collapse')}
+            aria-label={t('minimap.collapse')}
           >
             <Minimize2 size={12} />
           </button>
