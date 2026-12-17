@@ -22,6 +22,7 @@ import {
 import { getLocale, t as globalT } from '@thinkboard/i18n';
 import { useI18n } from '@thinkboard/i18n/react';
 import {
+  Archive,
   Download,
   FileText,
   Image as ImageIcon,
@@ -31,9 +32,11 @@ import {
   Network,
   PanelLeft,
   Plus,
+  Save,
   Sparkles,
   Sun,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -74,6 +77,14 @@ function markBoardSeeded(boardId: string) {
   }
 }
 
+function sanitizeFilename(name: string, fallback = 'thinkboard'): string {
+  const cleaned = name
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, ' ');
+  return cleaned || fallback;
+}
+
 function downloadText(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -88,6 +99,7 @@ export function App() {
   const { locale, toggleLocale, t } = useI18n();
 
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
   const workspaceRef = useRef<ThinkBoardWorkspace | null>(null);
   const editorRef = useRef<ThinkBoardEditorHandle | null>(null);
   const [editorHandle, setEditorHandle] =
@@ -478,6 +490,62 @@ export function App() {
     showToast(t('toast.addedPrototype'));
   };
 
+  const handleSaveBoardLocal = async () => {
+    const ws = workspaceRef.current;
+    if (!ws || !activeId) return;
+    const backup = await ws.exportBoardBackup(activeId);
+    const title = backup.boards[0]?.title || titleDraft || 'thinkboard';
+    downloadText(
+      JSON.stringify(backup, null, 2),
+      `${sanitizeFilename(title)}.thinkboard.json`,
+      'application/json;charset=utf-8'
+    );
+    showToast(t('toast.savedBoardLocal', { title }));
+  };
+
+  const handleBackupAllLocal = async () => {
+    const ws = workspaceRef.current;
+    if (!ws) return;
+    const backup = await ws.exportWorkspaceBackup();
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    downloadText(
+      JSON.stringify(backup, null, 2),
+      `thinkboard-workspace-${dateStamp}.thinkboard.json`,
+      'application/json;charset=utf-8'
+    );
+    showToast(t('toast.savedWorkspaceLocal', { count: backup.boards.length }));
+  };
+
+  const handleTriggerRestore = () => {
+    restoreInputRef.current?.click();
+  };
+
+  const handleRestoreFileSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const ws = workspaceRef.current;
+    if (!ws) return;
+    try {
+      const raw = await file.text();
+      const { restored } = await ws.importBackup(raw);
+      refreshBoards();
+      if (restored[0]) {
+        await openBoardById(restored[0].id);
+      }
+      if (restored.length === 1) {
+        showToast(t('toast.restoredSingleBoard', { title: restored[0].title }));
+      } else {
+        showToast(t('toast.restoredMultiBoards', { count: restored.length }));
+      }
+    } catch (err) {
+      console.error('Failed to restore backup', err);
+      showToast(t('toast.restoreFailed'));
+    }
+  };
+
   const handleExportMd = async () => {
     if (!editorRef.current) return;
     const md = await editorRef.current.ops.exportMarkdown();
@@ -551,13 +619,24 @@ export function App() {
             <Plus size={15} />
             <span>{t('sidebar.newBoard')}</span>
           </button>
-          <button
-            className="tb-templates-btn"
-            onClick={() => setTemplateGalleryOpen(true)}
-          >
-            <Sparkles size={14} />
-            <span>{t('sidebar.templatesBtn')}</span>
-          </button>
+          <div className="tb-sidebar-sub-actions">
+            <button
+              className="tb-templates-btn"
+              onClick={() => setTemplateGalleryOpen(true)}
+            >
+              <Sparkles size={13} />
+              <span>{t('sidebar.templatesBtn')}</span>
+            </button>
+            <button
+              className="tb-templates-btn"
+              onClick={handleTriggerRestore}
+              title={t('sidebar.restoreTitle')}
+              data-restore-trigger="true"
+            >
+              <Upload size={13} />
+              <span>{t('sidebar.restoreBtn')}</span>
+            </button>
+          </div>
         </div>
 
         <div className="tb-board-list">
@@ -714,6 +793,39 @@ export function App() {
                     className="tb-dropdown-item"
                     onClick={() => {
                       setExportOpen(false);
+                      void handleSaveBoardLocal();
+                    }}
+                    data-save-board-btn="true"
+                  >
+                    <Save size={14} />
+                    <span>{t('topbar.saveBoardLocal')}</span>
+                  </button>
+                  <button
+                    className="tb-dropdown-item"
+                    onClick={() => {
+                      setExportOpen(false);
+                      void handleBackupAllLocal();
+                    }}
+                    data-backup-all-btn="true"
+                  >
+                    <Archive size={14} />
+                    <span>{t('topbar.backupAllLocal')}</span>
+                  </button>
+                  <button
+                    className="tb-dropdown-item"
+                    onClick={() => {
+                      setExportOpen(false);
+                      handleTriggerRestore();
+                    }}
+                  >
+                    <Upload size={14} />
+                    <span>{t('topbar.restoreFromFile')}</span>
+                  </button>
+                  <div className="tb-dropdown-sep" />
+                  <button
+                    className="tb-dropdown-item"
+                    onClick={() => {
+                      setExportOpen(false);
                       void handleExportMd();
                     }}
                   >
@@ -857,6 +969,15 @@ export function App() {
           }}
         />
       )}
+
+      <input
+        ref={restoreInputRef}
+        type="file"
+        accept=".thinkboard.json,.json,application/json"
+        style={{ display: 'none' }}
+        onChange={e => void handleRestoreFileSelected(e)}
+        data-restore-file-input="true"
+      />
 
       {toast && <div className="tb-toast">{toast}</div>}
     </div>

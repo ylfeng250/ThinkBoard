@@ -6,8 +6,20 @@ import {
   IndexedDBDocSource,
 } from '@blocksuite/sync';
 import { t } from '@thinkboard/i18n';
+import * as Y from 'yjs';
 
+import {
+  base64ToBytes,
+  bytesToBase64,
+  parseThinkBoardBackup,
+  THINKBOARD_BACKUP_FORMAT,
+  THINKBOARD_BACKUP_VERSION,
+  type ThinkBoardBackupFile,
+  type ThinkBoardBlobEntry,
+  type ThinkBoardBoardBackupEntry,
+} from './backup.js';
 import { getThinkBoardStoreManager } from './extensions.js';
+import { isParadigmBoardId } from './templates/index.js';
 
 export type BoardMeta = {
   id: string;
@@ -119,6 +131,172 @@ export class ThinkBoardWorkspace {
 
   deleteBoard(id: string) {
     this.collection.removeDoc(id);
+  }
+
+  private collectBlobIdsFromStore(store: Store): string[] {
+    const ids = new Set<string>();
+    for (const flavour of ['affine:image', 'affine:attachment']) {
+      for (const block of store.getBlocksByFlavour(flavour)) {
+        const sourceId = (block.model as any)?.props?.sourceId;
+        if (typeof sourceId === 'string' && sourceId) {
+          ids.add(sourceId);
+        }
+      }
+    }
+    return [...ids];
+  }
+
+  private async readBlobsMap(
+    blobIds: Iterable<string>
+  ): Promise<Record<string, ThinkBoardBlobEntry>> {
+    const blobs: Record<string, ThinkBoardBlobEntry> = {};
+    for (const key of blobIds) {
+      try {
+        const blob = await this.collection.blobSync.get(key);
+        if (!blob) continue;
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        blobs[key] = {
+          type: blob.type || 'application/octet-stream',
+          dataBase64: bytesToBase64(buf),
+        };
+      } catch {
+        // skip unreadable blob
+      }
+    }
+    return blobs;
+  }
+
+  /**
+   * Export a single board losslessly (full Yjs CRDT state + referenced binary blobs).
+   */
+  async exportBoardBackup(id: string): Promise<ThinkBoardBackupFile> {
+    const store = await this.openBoard(id);
+    if (!store) throw new Error(`Board not found: ${id}`);
+    const doc = this.collection.getDoc(id);
+    if (!doc) throw new Error(`Doc not found: ${id}`);
+
+    const meta = this.collection.meta.getDocMeta(id);
+    const title = meta?.title || t('common.untitledBoard');
+    const update = Y.encodeStateAsUpdate(doc.spaceDoc);
+    const blobIds = this.collectBlobIdsFromStore(store);
+    const blobs = await this.readBlobsMap(blobIds);
+
+    return {
+      format: THINKBOARD_BACKUP_FORMAT,
+      version: THINKBOARD_BACKUP_VERSION,
+      kind: 'board',
+      exportedAt: new Date().toISOString(),
+      app: 'ThinkBoard',
+      boards: [
+        {
+          originalId: id,
+          title,
+          createDate: meta?.createDate || Date.now(),
+          yjsUpdateBase64: bytesToBase64(update),
+        },
+      ],
+      blobs,
+    };
+  }
+
+  /**
+   * Export all user boards and populated paradigm boards into one portable backup file.
+   */
+  async exportWorkspaceBackup(): Promise<ThinkBoardBackupFile> {
+    const allMetas = this.listBoards();
+    const entries: ThinkBoardBoardBackupEntry[] = [];
+    const blobIdSet = new Set<string>();
+
+    for (const meta of allMetas) {
+      const store = await this.openBoard(meta.id);
+      const doc = this.collection.getDoc(meta.id);
+      if (!store || !doc) continue;
+
+      // Skip un-opened paradigm boards that only contain empty page+surface shells
+      if (isParadigmBoardId(meta.id)) {
+        const hasBlocks =
+          store.getBlocksByFlavour('affine:note').length > 0 ||
+          store.getBlocksByFlavour('affine:frame').length > 0 ||
+          store.getBlocksByFlavour('affine:bookmark').length > 0 ||
+          store.getBlocksByFlavour('affine:embed-html').length > 0 ||
+          store.getBlocksByFlavour('affine:image').length > 0;
+        if (!hasBlocks) continue;
+      }
+
+      for (const bid of this.collectBlobIdsFromStore(store)) {
+        blobIdSet.add(bid);
+      }
+
+      const update = Y.encodeStateAsUpdate(doc.spaceDoc);
+      entries.push({
+        originalId: meta.id,
+        title: meta.title,
+        createDate: meta.createDate,
+        yjsUpdateBase64: bytesToBase64(update),
+      });
+    }
+
+    const blobs = await this.readBlobsMap(blobIdSet);
+    return {
+      format: THINKBOARD_BACKUP_FORMAT,
+      version: THINKBOARD_BACKUP_VERSION,
+      kind: 'workspace',
+      exportedAt: new Date().toISOString(),
+      app: 'ThinkBoard',
+      boards: entries,
+      blobs,
+    };
+  }
+
+  /**
+   * Restore one or more boards from a `.thinkboard.json` backup file (non-destructive).
+   */
+  async importBackup(rawJson: string): Promise<{
+    kind: 'board' | 'workspace';
+    restored: BoardMeta[];
+    blobCount: number;
+  }> {
+    const backup = parseThinkBoardBackup(rawJson);
+
+    // 1. Restore referenced binary blobs first so images/attachments render immediately
+    let blobCount = 0;
+    for (const [key, entry] of Object.entries(backup.blobs)) {
+      const bytes = base64ToBytes(entry.dataBase64);
+      const blob = new Blob([bytes.buffer as ArrayBuffer], { type: entry.type });
+      await this.collection.blobSync.set(key, blob);
+      blobCount += 1;
+    }
+
+    // 2. Restore each board as a new independent doc in IndexedDB
+    const restored: BoardMeta[] = [];
+    for (const entry of backup.boards) {
+      const bytes = base64ToBytes(entry.yjsUpdateBase64);
+      const doc = this.collection.createDoc();
+      const createDate = Date.now();
+      this.collection.meta.setDocMeta(doc.id, {
+        title: entry.title,
+        createDate,
+      });
+
+      const store = doc.getStore({ id: doc.id });
+      store.load(() => {
+        Y.applyUpdate(doc.spaceDoc, bytes);
+      });
+      store.resetHistory();
+
+      restored.push({
+        id: doc.id,
+        title: entry.title,
+        createDate,
+      });
+    }
+
+    await this.collection.waitForSynced();
+    return {
+      kind: backup.kind,
+      restored,
+      blobCount,
+    };
   }
 
   dispose() {
