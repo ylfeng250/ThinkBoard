@@ -1,0 +1,74 @@
+name,dir,license,status,ws_deps,ws_rdeps,third_party,src_files,src_kb
+@blocksuite/affine,affine/all,MIT,drop,69,2,"",218,25
+@blocksuite/affine-block-attachment,affine/blocks/attachment,MIT,keep,9,5,"@blocksuite/icons @floating-ui/dom @preact/signals-core file-type lit rxjs",20,71
+@blocksuite/affine-block-bookmark,affine/blocks/bookmark,MIT,keep,11,4,"@blocksuite/icons @preact/signals-core @toeverything/theme lit rxjs yjs",25,63
+@blocksuite/affine-block-callout,affine/blocks/callout,MIT,pulled-in,9,2,"@blocksuite/icons @emotion/css @preact/signals-core @toeverything/theme lit",14,35
+@blocksuite/affine-block-code,affine/blocks/code,MIT,drop,14,1,"@blocksuite/icons @floating-ui/dom @preact/signals-core @types/mdast lit shiki zod",34,86
+@blocksuite/affine-block-data-view,affine/blocks/data-view,MIT,drop,10,1,"@blocksuite/icons @preact/signals-core lit rxjs",15,28
+@blocksuite/affine-block-database,affine/blocks/database,MIT,pulled-in,13,5,"@blocksuite/icons @emotion/css @floating-ui/dom @preact/signals-core @toeverything/theme @types/mdast date-fns lit yjs zod",50,159
+@blocksuite/affine-block-divider,affine/blocks/divider,MIT,keep,7,1,"@types/mdast lit",13,10
+@blocksuite/affine-block-edgeless-text,affine/blocks/edgeless-text,MIT,keep,10,2,"@preact/signals-core lit",8,18
+@blocksuite/affine-block-embed,affine/blocks/embed,MIT,keep,9,8,"@blocksuite/icons @floating-ui/dom @preact/signals-core @toeverything/theme lit yjs",126,432
+@blocksuite/affine-block-embed-doc,affine/blocks/embed-doc,MIT,keep,12,2,"@blocksuite/icons @preact/signals-core @types/lodash-es lit lodash-es rxjs yjs",41,228
+@blocksuite/affine-block-frame,affine/blocks/frame,MIT,keep,11,5,"@blocksuite/icons @preact/signals-core @toeverything/theme lit yjs",24,80
+@blocksuite/affine-block-image,affine/blocks/image,MIT,keep,11,5,"@blocksuite/icons @preact/signals-core @toeverything/theme file-type lit",29,87
+@blocksuite/affine-block-latex,affine/blocks/latex,MIT,drop,9,2,"@blocksuite/icons @floating-ui/dom @preact/signals-core katex lit remark-math",16,19
+@blocksuite/affine-block-list,affine/blocks/list,MIT,keep,10,3,"@blocksuite/icons @preact/signals-core @types/mdast lit",25,62
+@blocksuite/affine-block-note,affine/blocks/note,MIT,keep,14,8,"@blocksuite/icons @lit/context @preact/signals-core @toeverything/theme @types/lodash-es @types/mdast @vanilla-extract/css lit lodash-es zod",44,156
+@blocksuite/affine-block-paragraph,affine/blocks/paragraph,MIT,keep,10,4,"@preact/signals-core @toeverything/theme @types/mdast lit zod",26,86
+@blocksuite/affine-block-root,affine/blocks/root,MIT,keep,30,1,"@blocksuite/icons @preact/signals-core @types/lodash-es dompurify html2canvas lit lodash-es yjs",42,184
+@blocksuite/affine-block-surface,affine/blocks/surface,MIT,keep,6,33,"@preact/signals-core @types/lodash-es fractional-indexing html2canvas lit lodash-es nanoid pdf-lib rxjs yjs",79,249
+@blocksuite/affine-block-surface-ref,affine/blocks/surface-ref,MIT,drop,11,2,"@blocksuite/icons @preact/signals-core lit",17,64
+@blocksuite/affine-block-table,affine/blocks/table,MIT,pulled-in,10,3,"@blocksuite/icons @emotion/css @floating-ui/dom @preact/signals-core lit zod",28,115
+@blocksuite/affine-components,affine/components,MIT,keep,6,47,"@blocksuite/icons @floating-ui/dom @lit/context @lottiefiles/dotlottie-wc @preact/signals-core @toeverything/theme @types/lodash-es date-fns lit lit-html lodash-es rxjs yjs",130,391
+@blocksuite/affine-ext-loader,affine/ext-loader,MIT,keep,2,59,"zod",7,14
+@blocksuite/affine-foundation,affine/foundation,MIT,keep,7,1,"zod",5,10
+@blocksuite/affine-fragment-adapter-panel,affine/fragments/adapter-panel,MIT,drop,5,1,"@blocksuite/icons @floating-ui/dom @lit/context @preact/signals-core @toeverything/theme lit",8,18
+@blocksuite/affine-fragment-doc-title,affine/fragments/doc-title,MIT,pulled-in,7,4,"@preact/signals-core lit",5,8
+@blocksuite/affine-fragment-frame-panel,affine/fragments/frame-panel,MIT,drop,9,1,"@blocksuite/icons @toeverything/theme @types/lodash-es lit lodash-es",12,52
+@blocksuite/affine-fragment-outline,affine/fragments/outline,MIT,drop,8,1,"@blocksuite/icons @lit/context @preact/signals-core @toeverything/theme @vanilla-extract/css lit",24,77
+@blocksuite/affine-gfx-brush,affine/gfx/brush,MIT,keep,8,2,"@preact/signals-core lit",29,75
+@blocksuite/affine-gfx-connector,affine/gfx/connector,MIT,keep,11,4,"@blocksuite/icons @lit/context @preact/signals-core @types/lodash-es lit lodash-es yjs",28,125
+@blocksuite/affine-gfx-group,affine/gfx/group,MIT,keep,10,2,"@blocksuite/icons @lit/context fractional-indexing lit",21,28
+@blocksuite/affine-gfx-link,affine/gfx/link,MIT,drop,8,1,"lit",6,5
+@blocksuite/affine-gfx-mindmap,affine/gfx/mindmap,MIT,keep,15,2,"@blocksuite/icons @lit/context @preact/signals-core @types/lodash-es lit lodash-es simple-xml-to-json yjs",30,217
+@blocksuite/affine-gfx-note,affine/gfx/note,MIT,keep,12,2,"@blocksuite/icons @preact/signals-core lit rxjs",16,62
+@blocksuite/affine-gfx-pointer,affine/gfx/pointer,MIT,keep,7,4,"@blocksuite/icons @preact/signals-core lit",11,39
+@blocksuite/affine-gfx-shape,affine/gfx/shape,MIT,keep,11,4,"@blocksuite/icons @lit/context @preact/signals-core @types/lodash-es lit lodash-es rxjs yjs",46,159
+@blocksuite/affine-gfx-template,affine/gfx/template,MIT,drop,9,1,"@floating-ui/dom @toeverything/theme lit rxjs yjs",15,144
+@blocksuite/affine-gfx-text,affine/gfx/text,MIT,keep,9,8,"@blocksuite/icons @lit/context @preact/signals-core lit yjs",20,57
+@blocksuite/affine-gfx-turbo-renderer,affine/gfx/turbo-renderer,MIT,pulled-in,4,6,"rxjs",7,33
+@blocksuite/affine-inline-comment,affine/inlines/comment,MIT,pulled-in,6,3,"@lit/context @preact/signals-core @types/lodash-es lit lit-html lodash-es zod",7,14
+@blocksuite/affine-inline-footnote,affine/inlines/footnote,MIT,pulled-in,7,2,"@floating-ui/dom @preact/signals-core @toeverything/theme lit lit-html zod",13,27
+@blocksuite/affine-inline-latex,affine/inlines/latex,MIT,pulled-in,8,6,"@blocksuite/icons @preact/signals-core katex lit remark-math shiki yjs zod",14,27
+@blocksuite/affine-inline-link,affine/inlines/link,MIT,keep,8,4,"@blocksuite/icons @floating-ui/dom @preact/signals-core lit lit-html zod",22,42
+@blocksuite/affine-inline-mention,affine/inlines/mention,MIT,pulled-in,5,2,"lit zod",5,6
+@blocksuite/affine-inline-preset,affine/inlines/preset,MIT,keep,13,11,"@toeverything/theme @types/hast collapse-white-space lit zod",28,75
+@blocksuite/affine-inline-reference,affine/inlines/reference,MIT,keep,7,7,"@blocksuite/icons @floating-ui/dom @preact/signals-core lit lit-html rxjs zod",19,34
+@blocksuite/affine-model,affine/model,MIT,keep,3,57,"@toeverything/theme @types/lodash-es fractional-indexing lodash-es yjs zod",108,158
+@blocksuite/affine-rich-text,affine/rich-text,MIT,keep,6,28,"@blocksuite/icons @preact/signals-core lit yjs zod",8,28
+@blocksuite/affine-shared,affine/shared,MIT,keep,4,62,"@blocksuite/icons @floating-ui/dom @preact/signals-core @toeverything/theme @types/bytes @types/hast @types/lodash-es @types/mdast bytes dompurify fractional-indexing lit lodash-es mdast-util-gfm-autolink-literal mdast-util-gfm-footnote mdast-util-gfm-strikethrough mdast-util-gfm-table mdast-util-gfm-task-list-item micromark-extension-gfm-autolink-literal micromark-extension-gfm-footnote micromark-extension-gfm-strikethrough micromark-extension-gfm-table micromark-extension-gfm-task-list-item micromark-util-combine-extensions pdfmake quick-lru rehype-parse rehype-stringify remark-math remark-parse remark-stringify rxjs tldts ts-pattern unified unist-util-visit yjs zod",230,519
+@blocksuite/affine-widget-drag-handle,affine/widgets/drag-handle,MIT,keep,14,2,"@blocksuite/icons @preact/signals-core @types/lodash-es lit lodash-es",23,122
+@blocksuite/affine-widget-edgeless-auto-connect,affine/widgets/edgeless-auto-connect,MIT,keep,7,1,"@blocksuite/icons lit",3,18
+@blocksuite/affine-widget-edgeless-dragging-area,affine/widgets/edgeless-dragging-area,MIT,keep,4,1,"@toeverything/theme lit",4,3
+@blocksuite/affine-widget-edgeless-selected-rect,affine/widgets/edgeless-selected-rect,MIT,keep,11,2,"@blocksuite/icons @lit/context @toeverything/theme lit yjs",9,78
+@blocksuite/affine-widget-edgeless-toolbar,affine/widgets/edgeless-toolbar,MIT,keep,7,13,"@blocksuite/icons @floating-ui/dom @lit/context @preact/signals-core @toeverything/theme @types/lodash-es lit lodash-es rxjs",26,74
+@blocksuite/affine-widget-edgeless-zoom-toolbar,affine/widgets/edgeless-zoom-toolbar,MIT,keep,7,1,"@blocksuite/icons @floating-ui/dom @preact/signals-core @toeverything/theme @types/lodash-es lit lodash-es",6,16
+@blocksuite/affine-widget-frame-title,affine/widgets/frame-title,MIT,keep,8,2,"@lit/context @toeverything/theme lit",8,17
+@blocksuite/affine-widget-keyboard-toolbar,affine/widgets/keyboard-toolbar,MIT,drop,23,1,"@blocksuite/icons @preact/signals-core @toeverything/theme lit",10,62
+@blocksuite/affine-widget-linked-doc,affine/widgets/linked-doc,MIT,keep,9,1,"@blocksuite/icons @preact/signals-core @toeverything/theme @types/lodash-es fflate js-yaml jszip lit lodash-es mammoth zod",25,158
+@blocksuite/affine-widget-note-slicer,affine/widgets/note-slicer,MIT,drop,8,1,"@blocksuite/icons lit",4,13
+@blocksuite/affine-widget-page-dragging-area,affine/widgets/page-dragging-area,MIT,drop,4,1,"lit",4,12
+@blocksuite/affine-widget-remote-selection,affine/widgets/remote-selection,MIT,keep,5,1,"@blocksuite/icons @preact/signals-core @types/lodash-es lit lodash-es",10,24
+@blocksuite/affine-widget-scroll-anchoring,affine/widgets/scroll-anchoring,MIT,drop,5,1,"@preact/signals-core @toeverything/theme lit",4,9
+@blocksuite/affine-widget-slash-menu,affine/widgets/slash-menu,MIT,keep,7,14,"@blocksuite/icons @floating-ui/dom @toeverything/theme @types/lodash-es lit lodash-es",21,53
+@blocksuite/affine-widget-toolbar,affine/widgets/toolbar,MIT,keep,9,1,"@blocksuite/icons @floating-ui/dom @preact/signals-core @types/lodash-es lit lodash-es",5,36
+@blocksuite/affine-widget-viewport-overlay,affine/widgets/viewport-overlay,MIT,keep,3,1,"lit",3,3
+@blocksuite/bs-docs,docs,MPL-2.0,drop,0,0,"",0,0
+@blocksuite/data-view,affine/data-view,MIT,pulled-in,5,7,"@blocksuite/icons @emotion/css @emotion/hash @floating-ui/dom @preact/signals-core @toeverything/theme @types/lodash-es clsx date-fns lit lodash-es yjs zod",314,1028
+@blocksuite/global,framework/global,MIT,keep,0,59,"@preact/signals-core lib0 lit rxjs",45,127
+@blocksuite/integration-test,integration-test,MIT,drop,1,1,"@preact/signals-core @toeverything/theme lit rxjs yjs",6,6
+@blocksuite/playground,playground,MIT,drop,5,0,"@blocksuite/icons @preact/signals-core @shoelace-style/shoelace @toeverything/pdf-viewer @toeverything/pdfium katex lit lz-string rxjs tweakpane y-protocols yjs zod",0,0
+@blocksuite/std,framework/std,MIT,keep,2,64,"@atlaskit/pragmatic-drag-and-drop @atlaskit/pragmatic-drag-and-drop-auto-scroll @atlaskit/pragmatic-drag-and-drop-hitbox @lit/context @preact/signals-core @types/hast @types/lodash-es dompurify fractional-indexing lib0 lit lodash-es lz-string rehype-parse rxjs unified w3c-keyname yjs zod",147,574
+@blocksuite/store,framework/store,MIT,keep,2,48,"@preact/signals-core @types/lodash.ismatch file-type lib0 lodash.ismatch minimatch nanoid rxjs y-protocols yjs zod",77,211
+@blocksuite/sync,framework/sync,MIT,keep,1,3,"@types/lodash-es idb idb-keyval lodash-es rxjs y-protocols yjs",23,40

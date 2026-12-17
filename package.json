@@ -1,0 +1,18 @@
+{
+  "name": "thinkboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ThinkBoard — AI-friendly infinite thinking whiteboard built on standalone BlockSuite.",
+  "scripts": {
+    "dev": "pnpm --filter @thinkboard/web dev",
+    "build": "pnpm --filter @thinkboard/web build",
+    "preview": "pnpm --filter @thinkboard/web preview",
+    "deploy": "pnpm build && node scripts/deploy-pages.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3",
+    "vite": "^7.3.5"
+  }
+}

@@ -1,0 +1,373 @@
+import { ExportManager } from '@blocksuite/affine-block-surface';
+import { MarkdownAdapterFactoryIdentifier } from '@blocksuite/affine-shared/adapters';
+import type { BlockStdScope } from '@blocksuite/std';
+import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
+import { Text } from '@blocksuite/store';
+
+import { buildBoardGraph, graphToMarkdownOutline } from './graph.js';
+
+export type MindmapInput = {
+  text: string;
+  children?: MindmapInput[];
+};
+
+const DEFAULT_PROTOTYPE_HTML = `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Inter", sans-serif;
+      background: linear-gradient(135deg, #f6f7fb 0%, #eef0ff 100%);
+      color: #1c2024;
+      padding: 20px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: #4f46e5;
+      background: rgba(79,70,229,0.1); padding: 4px 10px;
+      border-radius: 999px; width: fit-content;
+    }
+    h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    p { font-size: 13px; color: #5b616e; line-height: 1.5; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 14px;
+      border: 1px solid rgba(15,23,42,0.08);
+      box-shadow: 0 4px 14px rgba(15,23,42,0.05);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .row { display: flex; gap: 8px; }
+    input {
+      flex: 1; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid #d8dce3; font-size: 13px; outline: none;
+    }
+    input:focus { border-color: #4f46e5; }
+    button {
+      padding: 8px 14px; border-radius: 8px; border: none;
+      background: #4f46e5; color: #fff; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: transform 0.1s, opacity 0.15s;
+    }
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.98); }
+    ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    li {
+      font-size: 12.5px; padding: 7px 10px; border-radius: 8px;
+      background: #f8f9fc; border: 1px solid #eceef4;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .tag { font-size: 10.5px; color: #4f46e5; background: #eef2ff; padding: 2px 7px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="badge">● 交互原型 · Sandbox iframe</div>
+  <div>
+    <h2>想法捕获 → 原型预览</h2>
+    <p>这段 HTML 运行在无同源权限的沙箱 iframe 中，可在右上角点击编辑实时迭代。</p>
+  </div>
+  <div class="card">
+    <div class="row">
+      <input id="inp" placeholder="输入一条新灵感，回车添加..." />
+      <button id="add">添加</button>
+    </div>
+    <ul id="list">
+      <li><span>语音输入自动转为白板节点</span><span class="tag">P5 AI</span></li>
+      <li><span>MCP 让外部 Agent 直接操作白板</span><span class="tag">P6 MCP</span></li>
+    </ul>
+  </div>
+  <script>
+    const inp = document.getElementById('inp');
+    const list = document.getElementById('list');
+    const add = () => {
+      const v = inp.value.trim();
+      if (!v) return;
+      const li = document.createElement('li');
+      li.innerHTML = '<span></span><span class="tag">新灵感</span>';
+      li.firstChild.textContent = v;
+      list.prepend(li);
+      inp.value = '';
+    };
+    document.getElementById('add').onclick = add;
+    inp.onkeydown = e => e.key === 'Enter' && add();
+  </script>
+</body>
+</html>`;
+
+export class BoardOps {
+  constructor(private readonly std: BlockStdScope) {}
+
+  private get store() {
+    return this.std.store;
+  }
+
+  private get gfx() {
+    return this.std.get(GfxControllerIdentifier);
+  }
+
+  private get surface() {
+    const s = this.gfx.surface;
+    if (!s) throw new Error('Surface not ready');
+    return s;
+  }
+
+  /**
+   * Compute a non-overlapping placement position near the viewport center or to the right of existing elements.
+   */
+  private findOpenSlot(width: number, height: number): [number, number] {
+    const vp = this.gfx.viewport;
+    let cx = Math.round(vp.centerX - width / 2);
+    let cy = Math.round(vp.centerY - height / 2);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) {
+      cx = 80;
+      cy = 80;
+    }
+
+    const existing: [number, number, number, number][] = [];
+    for (const flavour of [
+      'affine:note',
+      'affine:frame',
+      'affine:bookmark',
+      'affine:embed-html',
+    ]) {
+      for (const b of this.store.getBlocksByFlavour(flavour)) {
+        try {
+          const arr = JSON.parse((b.model as any).props?.xywh ?? '');
+          if (Array.isArray(arr) && arr.length === 4) {
+            existing.push(arr as [number, number, number, number]);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    const overlaps = (x: number, y: number) =>
+      existing.some(
+        ([ex, ey, ew, eh]) =>
+          x < ex + ew + 32 &&
+          x + width + 32 > ex &&
+          y < ey + eh + 32 &&
+          y + height + 32 > ey
+      );
+
+    if (!overlaps(cx, cy)) return [cx, cy];
+    for (let step = 1; step <= 16; step++) {
+      const candidates: [number, number][] = [
+        [cx + step * (width + 64), cy],
+        [cx, cy + step * (height + 64)],
+        [cx - step * (width + 64), cy],
+        [cx, cy - step * (height + 64)],
+      ];
+      for (const [tx, ty] of candidates) {
+        if (!overlaps(tx, ty)) return [tx, ty];
+      }
+    }
+    return [cx + 80, cy + 80];
+  }
+
+  addThought(input: {
+    title?: string;
+    bullets?: string[];
+    body?: string;
+    xywh?: [number, number, number, number];
+  }) {
+    const [x, y] = input.xywh ? [input.xywh[0], input.xywh[1]] : this.findOpenSlot(380, 210);
+    const w = input.xywh?.[2] ?? 380;
+    const h = input.xywh?.[3] ?? 210;
+    const rootId = this.store.root!.id;
+    let noteId = '';
+    this.store.transact(() => {
+      noteId = this.store.addBlock(
+        'affine:note',
+        { xywh: JSON.stringify([x, y, w, h]) } as any,
+        rootId
+      );
+      if (input.title) {
+        this.store.addBlock(
+          'affine:paragraph',
+          { type: 'h2', text: new Text(input.title) },
+          noteId
+        );
+      }
+      if (input.body) {
+        this.store.addBlock(
+          'affine:paragraph',
+          { text: new Text(input.body) },
+          noteId
+        );
+      }
+      for (const item of input.bullets ?? []) {
+        this.store.addBlock(
+          'affine:list',
+          { type: 'bulleted', text: new Text(item) },
+          noteId
+        );
+      }
+      if (!input.title && !input.body && !(input.bullets?.length)) {
+        this.store.addBlock(
+          'affine:paragraph',
+          { text: new Text('写下你的想法...') },
+          noteId
+        );
+      }
+    });
+    return noteId;
+  }
+
+  addMindmap(input: { tree: MindmapInput; xywh?: [number, number, number, number] }) {
+    const [x, y] = input.xywh
+      ? [input.xywh[0], input.xywh[1]]
+      : this.findOpenSlot(480, 260);
+    return this.surface.addElement({
+      type: 'mindmap',
+      children: {
+        ...input.tree,
+        xywh: JSON.stringify([x, y, 120, 44]),
+      },
+    } as any);
+  }
+
+  addPrototypeFrame(input?: {
+    title?: string;
+    html?: string;
+    xywh?: [number, number, number, number];
+  }) {
+    const w = input?.xywh?.[2] ?? 520;
+    const h = input?.xywh?.[3] ?? 440;
+    const [x, y] = input?.xywh ? [input.xywh[0], input.xywh[1]] : this.findOpenSlot(w, h);
+    const surfaceId = this.surface.id;
+    let frameId = '';
+    let embedId = '';
+    this.store.transact(() => {
+      frameId = this.store.addBlock(
+        'affine:frame',
+        {
+          xywh: JSON.stringify([x, y, w, h]),
+          title: new Text(input?.title || '原型 Frame'),
+        } as any,
+        surfaceId
+      );
+      embedId = this.store.addBlock(
+        'affine:embed-html',
+        {
+          xywh: JSON.stringify([x + 24, y + 36, w - 48, h - 60]),
+          style: 'html',
+          caption: input?.title || '交互原型',
+          design: input?.title || 'ThinkBoard 沙箱原型',
+          html: input?.html ?? DEFAULT_PROTOTYPE_HTML,
+        } as any,
+        surfaceId
+      );
+    });
+    const frameModel = this.store.getBlock(frameId)?.model as any;
+    if (frameModel) {
+      this.store.updateBlock(frameModel, {
+        childElementIds: { [embedId]: true },
+      });
+    }
+    return { frameId, embedId };
+  }
+
+  updatePrototypeHtml(embedId: string, html: string) {
+    const block = this.store.getBlock(embedId);
+    if (!block) return;
+    this.store.updateBlock(block.model, { html } as any);
+  }
+
+  addBookmark(input: {
+    url: string;
+    title?: string;
+    description?: string;
+    xywh?: [number, number, number, number];
+  }) {
+    const [x, y] = input.xywh ? [input.xywh[0], input.xywh[1]] : this.findOpenSlot(420, 114);
+    const w = input.xywh?.[2] ?? 420;
+    const h = input.xywh?.[3] ?? 114;
+    return this.store.addBlock(
+      'affine:bookmark',
+      {
+        xywh: JSON.stringify([x, y, w, h]),
+        url: input.url,
+        title: input.title,
+        description: input.description,
+        style: 'horizontal',
+      } as any,
+      this.surface.id
+    );
+  }
+
+  linkNodes(fromId: string, toId: string, label?: string) {
+    return this.surface.addElement({
+      type: 'connector',
+      source: { id: fromId },
+      target: { id: toId },
+      ...(label ? { text: label } : {}),
+    } as any);
+  }
+
+  async exportMarkdown(): Promise<string> {
+    try {
+      const job = this.store.getTransformer();
+      const factory = this.std.provider.get(MarkdownAdapterFactoryIdentifier);
+      const adapter = factory.get(job);
+      const res = await adapter.fromDoc(this.store);
+      if (res?.file?.trim()) return res.file;
+    } catch {
+      // fall back to semantic outline
+    }
+    return graphToMarkdownOutline(buildBoardGraph(this.std));
+  }
+
+  async exportPng() {
+    const manager = this.std.get(ExportManager);
+    await manager.exportPng();
+  }
+
+  /**
+   * Populate a clean, non-overlapping welcome board on first launch.
+   */
+  seedWelcomeBoard() {
+    const noteId = this.addThought({
+      title: '欢迎使用 ThinkBoard',
+      body: '一块完全独立、本地优先、面向 AI 语义设计的无限思考白板。',
+      bullets: [
+        '左侧管理多块白板，数据实时保存在本地 IndexedDB',
+        '顶部一键插入想法、脑图、交互原型 Frame 或网页素材',
+        '底部工具栏支持手绘、图形、连线、自由文本与缩放',
+        '右侧大纲面板实时将画布转为 AI 友好的语义结构',
+      ],
+      xywh: [0, 0, 430, 310],
+    });
+
+    const mindmapId = this.addMindmap({
+      xywh: [0, 520, 0, 0],
+      tree: {
+        text: '思考工作流',
+        children: [
+          { text: '随手记录', children: [{ text: '笔记卡片' }, { text: '网页素材' }] },
+          { text: '结构发散', children: [{ text: '思维导图' }, { text: '关系连线' }] },
+          { text: '想法 → 原型', children: [{ text: 'HTML 沙箱' }] },
+        ],
+      },
+    });
+
+    const { frameId } = this.addPrototypeFrame({
+      title: '交互原型 Frame',
+      xywh: [780, 0, 520, 460],
+    });
+
+    this.addBookmark({
+      url: 'https://github.com/ylfeng250/ThinkBoard',
+      title: 'ThinkBoard — AI 友好思考白板',
+      description: '独立部署在 Cloudflare Pages，支持多白板、脑图、连线与沙箱原型预览。',
+      xywh: [780, 504, 520, 114],
+    });
+
+    this.linkNodes(noteId, frameId, '生成原型');
+    return { noteId, mindmapId, frameId };
+  }
+}

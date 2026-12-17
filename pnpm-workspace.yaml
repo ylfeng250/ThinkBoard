@@ -1,0 +1,13 @@
+packages:
+  - "vendor/blocksuite/framework/*"
+  - "vendor/blocksuite/affine/*"
+  - "vendor/blocksuite/affine/blocks/*"
+  - "vendor/blocksuite/affine/gfx/*"
+  - "vendor/blocksuite/affine/inlines/*"
+  - "vendor/blocksuite/affine/widgets/*"
+  - "vendor/blocksuite/affine/fragments/*"
+  - "packages/*"
+  - "apps/*"
+
+allowBuilds:
+  esbuild: true
