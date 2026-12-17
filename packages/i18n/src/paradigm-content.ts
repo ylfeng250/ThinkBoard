@@ -1318,7 +1318,7 @@ const EN_EXAMPLE: ParadigmContentBundle = {
     links: ['facts in', 'converge'],
   },
   'double-diamond': {
-    discoverFrame: '① Discover (Diverge on Pain)',
+    discoverFrame: '① Discover · Pain Points',
     discoverCard: {
       title: 'Raw Signals from User Interviews',
       body: 'Insights from 8 remote engineers & writers about focus timers:',
@@ -1328,7 +1328,7 @@ const EN_EXAMPLE: ParadigmContentBundle = {
         '"When interrupted, I lose track of how many deep-work blocks I actually finished"',
       ],
     },
-    defineFrame: '② Define (Converge on Core Need)',
+    defineFrame: '② Define · Core Need',
     defineCard: {
       title: 'How Might We (HMW)',
       body: 'How might we craft a zero-friction single-task focus timer that starts in under 3 seconds?',
@@ -1339,32 +1339,32 @@ const EN_EXAMPLE: ParadigmContentBundle = {
       ],
     },
     mindmap: {
-      text: '③ Develop (Explore Concepts)',
+      text: '③ Develop',
       children: [
         {
           text: 'Interaction',
           children: [
-            { text: 'Minimal single-card timer' },
-            { text: '1-click Start / Pause / Reset' },
+            { text: 'Single-card timer' },
+            { text: '1-click Start/Pause' },
           ],
         },
         {
-          text: 'Feedback Loop',
+          text: 'Feedback',
           children: [
-            { text: 'Calm progress indicator' },
-            { text: 'Daily completed counter' },
+            { text: 'Calm progress bar' },
+            { text: 'Daily session count' },
           ],
         },
         {
           text: 'Validation',
           children: [
-            { text: 'Embedded HTML Sandbox' },
-            { text: 'Live copy & UI iteration' },
+            { text: 'HTML Sandbox' },
+            { text: 'Live UI iteration' },
           ],
         },
       ],
     },
-    protoFrameTitle: '④ Deliver · Interactive Focus Timer Prototype',
+    protoFrameTitle: '④ Deliver · Focus Timer',
     protoHtml: {
       badge: '● Double Diamond Prototype · Clickable',
       heading: 'Minimal Focus Timer',
