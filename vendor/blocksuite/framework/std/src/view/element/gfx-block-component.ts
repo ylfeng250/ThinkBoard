@@ -22,12 +22,61 @@ export function isGfxBlockComponent(
 
 export const GfxElementSymbol = Symbol('GfxElement');
 
+// [thinkboard] coalesce zIndex updates across bulk layerUpdated bursts
+const pendingZIndexUpdates = new Set<GfxBlockComponent>();
+let zIndexFlushScheduled = false;
+function scheduleUpdateZIndex(element: GfxBlockComponent) {
+  pendingZIndexUpdates.add(element);
+  if (zIndexFlushScheduled) return;
+  zIndexFlushScheduled = true;
+  queueMicrotask(() => {
+    zIndexFlushScheduled = false;
+    const batch = Array.from(pendingZIndexUpdates);
+    pendingZIndexUpdates.clear();
+    for (const el of batch) {
+      if (el.isConnected) updateZIndex(el);
+    }
+  });
+}
+
+// [thinkboard] cache parsed xywh bounds per element to avoid JSON.parse on every frame
+const boundCache = new WeakMap<
+  GfxBlockComponent,
+  { raw: string; x: number; y: number; w: number; h: number }
+>();
+
+function getCachedXYWH(element: GfxBlockComponent) {
+  const raw = element.model.xywh;
+  const cached = boundCache.get(element);
+  if (cached && cached.raw === raw) return cached;
+  const b = Bound.deserialize(raw);
+  const next = { raw, x: b.x, y: b.y, w: b.w, h: b.h };
+  boundCache.set(element, next);
+  return next;
+}
+
 function updateTransform(element: GfxBlockComponent) {
   if (element.transformState$.value === 'idle') return;
 
   const { viewport } = element.gfx;
-  element.dataset.viewportState = viewport.serializeRecord();
-  element.style.transformOrigin = '0 0';
+  // [thinkboard] off-screen content-visibility culling for DOM blocks
+  const b = getCachedXYWH(element);
+  const ov = viewport.overscanViewportBounds;
+  const inView =
+    b.x + b.w >= ov.minX &&
+    b.x <= ov.maxX &&
+    b.y + b.h >= ov.minY &&
+    b.y <= ov.maxY;
+  if (!inView && !element.selected$.value) {
+    if (element.style.contentVisibility !== 'hidden') {
+      element.style.contentVisibility = 'hidden';
+    }
+    return;
+  }
+  if (element.style.contentVisibility === 'hidden') {
+    element.style.contentVisibility = '';
+  }
+
   element.style.transform = element.getCSSTransform();
 }
 
@@ -59,6 +108,9 @@ function updateBlockVisibility(view: GfxBlockComponent) {
 
 function handleGfxConnection(instance: GfxBlockComponent) {
   instance.style.position = 'absolute';
+  // [thinkboard] set static transformOrigin & CSS layout/style containment once
+  instance.style.transformOrigin = '0 0';
+  instance.style.contain = 'layout style';
 
   const viewport = instance.gfx.viewport;
 
@@ -88,7 +140,8 @@ function handleGfxConnection(instance: GfxBlockComponent) {
 
   instance.disposables.add(
     instance.gfx.layer.slots.layerUpdated.subscribe(() => {
-      updateZIndex(instance);
+      // [thinkboard] coalesce burst layerUpdated events into a single microtask
+      scheduleUpdateZIndex(instance);
     })
   );
 
@@ -145,7 +198,8 @@ export abstract class GfxBlockComponent<
   getCSSTransform() {
     const viewport = this.gfx.viewport;
     const { translateX, translateY, zoom, viewScale } = viewport;
-    const bound = Bound.deserialize(this.model.xywh);
+    // [thinkboard] use cached xywh instead of JSON.parse every frame
+    const bound = getCachedXYWH(this);
 
     const scaledX = (bound.x * zoom) / viewScale;
     const scaledY = (bound.y * zoom) / viewScale;

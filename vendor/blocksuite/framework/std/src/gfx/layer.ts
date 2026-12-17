@@ -115,7 +115,15 @@ export class LayerManager extends GfxExtension {
     this._reset();
   }
 
+  // [thinkboard] O(1) zIndex cache invalidated on layer mutations
+  private _zIndexCache: Map<GfxModel, number> | null = null;
+
+  private _invalidateZIndexCache() {
+    this._zIndexCache = null;
+  }
+
   private _buildCanvasLayers() {
+    this._invalidateZIndexCache();
     const canvasLayers = this.layers
       .filter<CanvasLayer>(
         (layer): layer is CanvasLayer => layer.type === 'canvas'
@@ -869,11 +877,19 @@ export class LayerManager extends GfxExtension {
   }
 
   getZIndex(element: GfxModel): number {
-    // @ts-expect-error FIXME: ts error
-    const layer = this.layers.find(layer => layer.set.has(element));
-    if (!layer) return 0;
-    // @ts-expect-error FIXME: ts error
-    return layer.zIndex + layer.elements.indexOf(element);
+    // [thinkboard] O(1) cached zIndex lookup (replaces O(N) layers.find + elements.indexOf)
+    if (!this._zIndexCache) {
+      const cache = new Map<GfxModel, number>();
+      for (const layer of this.layers) {
+        const base = layer.zIndex;
+        const els = layer.elements;
+        for (let i = 0; i < els.length; i++) {
+          cache.set(els[i] as GfxModel, base + i);
+        }
+      }
+      this._zIndexCache = cache;
+    }
+    return this._zIndexCache.get(element) ?? 0;
   }
 
   update(

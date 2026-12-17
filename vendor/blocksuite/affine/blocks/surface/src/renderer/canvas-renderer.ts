@@ -794,9 +794,18 @@ export class CanvasRenderer {
       this.refresh({ type: 'all' });
     };
 
+    // [thinkboard] coalesce burst layerUpdated events (e.g. bulk add) into one microtask
+    let stackingScheduled = false;
     this._disposables.add(
       this.layerManager.slots.layerUpdated.subscribe(() => {
-        updateStackingCanvas();
+        if (stackingScheduled) return;
+        stackingScheduled = true;
+        queueMicrotask(() => {
+          stackingScheduled = false;
+          if (!this._disposables.disposed) {
+            updateStackingCanvas();
+          }
+        });
       })
     );
 
@@ -1123,6 +1132,11 @@ export class CanvasRenderer {
     this._dirtyStackingCanvasIndexes.clear();
   }
 
+  // [thinkboard] cache ElementRenderer lookups & resolved color values per frame/scheme
+  private readonly _rendererCache = new Map<string, ElementRenderer | null>();
+  private _colorCacheScheme: ColorScheme | null = null;
+  private readonly _colorCache = new Map<string, string>();
+
   private _lastDebugSnapshot: Pick<
     CanvasRendererDebugMetrics,
     | 'canvasMemoryBytes'
@@ -1181,13 +1195,19 @@ export class CanvasRenderer {
           ctx.restore();
         } else {
           renderStats && (renderStats.renderedElementCount += 1);
-          ctx.save();
-          const renderFn = this.std.getOptional<ElementRenderer>(
-            ElementRendererIdentifier(element.type)
-          );
+          // [thinkboard] use cached ElementRenderer lookup instead of per-element DI resolution
+          let renderFn = this._rendererCache.get(element.type);
+          if (renderFn === undefined) {
+            renderFn =
+              this.std.getOptional<ElementRenderer>(
+                ElementRendererIdentifier(element.type)
+              ) ?? null;
+            this._rendererCache.set(element.type, renderFn);
+          }
 
           if (!renderFn) continue;
 
+          ctx.save();
           ctx.globalAlpha = element.opacity ?? 1;
           const dx = element.x - bound.x;
           const dy = element.y - bound.y;
@@ -1322,6 +1342,21 @@ export class CanvasRenderer {
   }
 
   getColorValue(color: Color, fallback?: Color, real?: boolean) {
+    // [thinkboard] cache resolved color strings per color scheme
+    const scheme = this.getColorScheme();
+    if (this._colorCacheScheme !== scheme) {
+      this._colorCacheScheme = scheme;
+      this._colorCache.clear();
+    }
+    if (typeof color === 'string' && (fallback === undefined || typeof fallback === 'string')) {
+      const key = `${color}|${fallback ?? ''}|${real ? '1' : '0'}`;
+      const cached = this._colorCache.get(key);
+      if (cached !== undefined) return cached;
+      const val =
+        this.provider.getColorValue?.(color, fallback, real) ?? 'transparent';
+      this._colorCache.set(key, val);
+      return val;
+    }
     return (
       this.provider.getColorValue?.(color, fallback, real) ?? 'transparent'
     );

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .wrap { display: flex; flex-direction: column; gap: 14px; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 10px);
+    padding: 12px 14px;
+  }
+  .kpi-tag { font-size: 11.5px; font-weight: 600; color: var(--muted-foreground); }
+  .kpi-val {
+    font-size: 18px; font-weight: 700; margin: 4px 0 2px;
+    letter-spacing: -0.02em; color: var(--success, #22c55e);
+  }
+  .kpi-sub { font-size: 11.5px; color: var(--muted-foreground); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+  }
+  .card-title { font-size: 13.5px; font-weight: 700; }
+  .card-note { font-size: 11.5px; color: var(--muted-foreground); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--primary, #4f46e5);
+    color: var(--primary-foreground, #fff);
+    border-color: transparent;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px;
+    color: var(--muted-foreground); margin-bottom: 8px;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+  .swatch.dashed {
+    background: transparent;
+    border-top: 2.5px dashed var(--muted-foreground);
+    height: 0;
+  }
+
+  .charts-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 600px) { .charts-row { grid-template-columns: 1fr; } }
+  .chart-box { width: 100%; height: 205px; }
+  .chart-box svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .grid-line { stroke: var(--border); stroke-width: 1; }
+  .axis-label {
+    fill: var(--muted-foreground);
+    font-size: 10px;
+    font-family: var(--font-mono, monospace);
+  }
+  .line-before { fill: none; stroke: var(--muted-foreground); stroke-width: 2; stroke-dasharray: 5 4; opacity: 0.7; }
+  .line-after { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: nowrap;
+  }
+  th { color: var(--muted-foreground); font-weight: 600; font-size: 11px; }
+  th:first-child, td:first-child { text-align: left; font-weight: 600; }
+  td.mono { font-family: var(--font-mono, monospace); }
+  .old { color: var(--muted-foreground); text-decoration: line-through; font-size: 11px; margin-right: 4px; }
+  .good { color: var(--success, #16a34a); font-weight: 700; }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600;
+    background: color-mix(in srgb, var(--success, #22c55e) 16%, transparent);
+    color: var(--success, #16a34a);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-tag">纯 Canvas 丝滑上限</div>
+      <div class="kpi-val">1,000 → 5,000</div>
+      <div class="kpi-sub">5k 节点 22.4 → 59.5 FPS · 卡顿 84.6% → 0.7%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-tag">500 DOM 笔记挂载耗时</div>
+      <div class="kpi-val">17.65s → 0.90s</div>
+      <div class="kpi-sub">提速 19.6× · 帧率 41.4 → 56.1 FPS</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-tag">混合白板 1,500 节点</div>
+      <div class="kpi-val">31.1 → 51.7 FPS</div>
+      <div class="kpi-sub">卡顿率 40.3% → 7.6% · 2.5k 挂载快 13.9×</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">优化前后对比（虚线 = 优化前 · 实线 = 优化后）</div>
+        <div class="card-note">同环境 Apple M4 · Chromium 145 · 1440×900 · 全景全览连续平移缩放</div>
+      </div>
+      <div class="tabs" id="tabs"></div>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><span class="swatch dashed"></span>优化前 (Baseline)</span>
+      <span class="legend-item"><span class="swatch" id="after-swatch" style="background:var(--chart-1,#4f46e5)"></span>优化后 (Optimized)</span>
+    </div>
+    <div class="charts-row">
+      <div class="chart-box" id="fps-chart"></div>
+      <div class="chart-box" id="jank-chart"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title" id="tbl-title">实测数据对比</div>
+    </div>
+    <div class="tbl-wrap" id="table-wrap"></div>
+  </div>
+</div>
+
+<script>
+const SCENARIOS = {
+  canvas: {
+    name: '纯 Canvas 图形',
+    color: 'var(--chart-1, #4f46e5)',
+    rows: [
+      { n: 100, bFps: 60.0, aFps: 60.0, bJank: 0.0, aJank: 0.0, bMount: 41.2, aMount: 35.0 },
+      { n: 500, bFps: 60.0, aFps: 60.0, bJank: 0.0, aJank: 0.0, bMount: 117.6, aMount: 88.5 },
+      { n: 1000, bFps: 59.6, aFps: 60.0, bJank: 0.0, aJank: 0.0, bMount: 292.9, aMount: 140.7 },
+      { n: 2000, bFps: 37.8, aFps: 60.0, bJank: 26.4, aJank: 0.0, bMount: 896.1, aMount: 333.9 },
+      { n: 3500, bFps: 26.6, aFps: 60.0, bJank: 54.0, aJank: 0.0, bMount: 2290.0, aMount: 623.2 },
+      { n: 5000, bFps: 22.4, aFps: 59.5, bJank: 84.6, aJank: 0.7, bMount: 4408.2, aMount: 1033.5 },
+      { n: 8000, bFps: 18.7, aFps: 47.0, bJank: 95.3, aJank: 11.0, bMount: 10905.5, aMount: 2112.1 },
+      { n: 12000, bFps: 16.3, aFps: 38.4, bJank: 100.0, aJank: 19.1, bMount: 27985.2, aMount: 4484.1 },
+    ],
+  },
+  mixed: {
+    name: '混合白板 (80/20)',
+    color: 'var(--chart-3, #f59e0b)',
+    rows: [
+      { n: 100, bFps: 60.0, aFps: 60.0, bJank: 0.0, aJank: 0.0, bMount: 52.8, aMount: 46.2 },
+      { n: 300, bFps: 60.0, aFps: 60.0, bJank: 0.0, aJank: 0.0, bMount: 114.0, aMount: 91.6 },
+      { n: 500, bFps: 60.0, aFps: 60.0, bJank: 0.0, aJank: 0.0, bMount: 202.5, aMount: 129.6 },
+      { n: 1000, bFps: 51.7, aFps: 59.6, bJank: 6.7, aJank: 0.7, bMount: 612.9, aMount: 305.2 },
+      { n: 1500, bFps: 31.1, aFps: 51.7, bJank: 40.3, aJank: 7.6, bMount: 1421.0, aMount: 516.5 },
+      { n: 2500, bFps: 19.7, aFps: 30.6, bJank: 80.4, aJank: 34.7, bMount: 19250.4, aMount: 1380.3 },
+    ],
+  },
+  dom: {
+    name: '纯 DOM 笔记',
+    color: 'var(--chart-2, #ec4899)',
+    rows: [
+      { n: 20, bFps: 60.0, aFps: 60.0, bJank: 0.0, aJank: 0.0, bMount: 36.9, aMount: 30.0 },
+      { n: 50, bFps: 60.0, aFps: 60.0, bJank: 0.0, aJank: 0.0, bMount: 59.6, aMount: 49.6 },
+      { n: 100, bFps: 60.0, aFps: 59.2, bJank: 0.0, aJank: 0.0, bMount: 109.8, aMount: 83.8 },
+      { n: 200, bFps: 60.0, aFps: 55.7, bJank: 0.0, aJank: 3.1, bMount: 404.0, aMount: 205.2 },
+      { n: 350, bFps: 55.2, aFps: 59.6, bJank: 1.6, aJank: 0.0, bMount: 2060.6, aMount: 447.7 },
+      { n: 500, bFps: 41.4, aFps: 56.1, bJank: 18.8, aJank: 3.1, bMount: 17650.5, aMount: 900.2 },
+    ],
+  },
+};
+
+const fmtMs = v => v >= 1000 ? (v / 1000).toFixed(2) + 's' : v.toFixed(0) + 'ms';
+
+function drawChart(elId, s, opts) {
+  const W = 330, H = 200;
+  const pad = { l: 38, r: 12, t: 22, b: 26 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const rows = s.rows;
+  const xOf = i => pad.l + (i / Math.max(1, rows.length - 1)) * pw;
+  const yOf = v => pad.t + (1 - v / opts.maxY) * ph;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  svg += `<text class="axis-label" x="${pad.l}" y="12" style="font-weight:700">${opts.title}</text>`;
+  for (const yv of opts.yTicks) {
+    const y = yOf(yv);
+    svg += `<line class="grid-line" x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}"/>`;
+    svg += `<text class="axis-label" x="${pad.l - 5}" y="${y + 3}" text-anchor="end">${yv}${opts.unit}</text>`;
+  }
+  rows.forEach((r, i) => {
+    const x = xOf(i);
+    if (rows.length <= 6 || i % 2 === 0 || i === rows.length - 1) {
+      svg += `<text class="axis-label" x="${x}" y="${H - 7}" text-anchor="middle">${r.n >= 1000 ? (r.n/1000)+'k' : r.n}</text>`;
+    }
+  });
+
+  const beforeD = rows.map((r, i) => `${i ? 'L' : 'M'}${xOf(i).toFixed(1)},${yOf(r[opts.bKey]).toFixed(1)}`).join(' ');
+  const afterD = rows.map((r, i) => `${i ? 'L' : 'M'}${xOf(i).toFixed(1)},${yOf(r[opts.aKey]).toFixed(1)}`).join(' ');
+  svg += `<path class="line-before" d="${beforeD}"/>`;
+  svg += `<path class="line-after" d="${afterD}" stroke="${s.color}"/>`;
+  rows.forEach((r, i) => {
+    const x = xOf(i).toFixed(1);
+    svg += `<circle cx="${x}" cy="${yOf(r[opts.bKey]).toFixed(1)}" r="3" fill="var(--muted-foreground)" opacity="0.65"/>`;
+    svg += `<circle cx="${x}" cy="${yOf(r[opts.aKey]).toFixed(1)}" r="3.8" fill="${s.color}" stroke="var(--card)" stroke-width="1.5"><title>n=${r.n}: ${r[opts.bKey]}${opts.unit} → ${r[opts.aKey]}${opts.unit}</title></circle>`;
+  });
+  svg += '</svg>';
+  document.getElementById(elId).innerHTML = svg;
+}
+
+let active = 'canvas';
+function renderAll() {
+  const s = SCENARIOS[active];
+  document.getElementById('after-swatch').style.background = s.color;
+  document.getElementById('tabs').innerHTML = ['canvas', 'mixed', 'dom'].map(k =>
+    `<button class="tab ${k === active ? 'active' : ''}" onclick="setTab('${k}')">${SCENARIOS[k].name}</button>`
+  ).join('');
+
+  drawChart('fps-chart', s, { title: '平均 FPS（越高越好）', bKey: 'bFps', aKey: 'aFps', maxY: 65, yTicks: [0, 20, 40, 60], unit: '' });
+  drawChart('jank-chart', s, { title: '卡顿率 >33ms（越低越好）', bKey: 'bJank', aKey: 'aJank', maxY: 100, yTicks: [0, 25, 50, 75, 100], unit: '%' });
+
+  document.getElementById('tbl-title').textContent = `${s.name} · 优化前后逐档明细`;
+  const trs = s.rows.map(r => {
+    const speed = r.bMount / Math.max(1, r.aMount);
+    const fpsDelta = r.aFps - r.bFps;
+    return `
+      <tr>
+        <td class="mono">${r.n.toLocaleString()}</td>
+        <td class="mono"><span class="old">${r.bFps.toFixed(1)}</span><span class="${fpsDelta >= 2 ? 'good' : ''}">${r.aFps.toFixed(1)}</span></td>
+        <td class="mono"><span class="old">${r.bJank.toFixed(1)}%</span><span class="${r.bJank - r.aJank >= 3 ? 'good' : ''}">${r.aJank.toFixed(1)}%</span></td>
+        <td class="mono"><span class="old">${fmtMs(r.bMount)}</span><span class="${speed >= 1.5 ? 'good' : ''}">${fmtMs(r.aMount)}</span></td>
+        <td class="mono">${speed >= 1.3 ? `<span class="badge">${speed.toFixed(1)}× 提速</span>` : '—'}</td>
+      </tr>
+    `;
+  }).join('');
+  document.getElementById('table-wrap').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>节点量级</th>
+          <th>平均 FPS（前→后）</th>
+          <th>卡顿率（前→后）</th>
+          <th>写入+首帧（前→后）</th>
+          <th>挂载提速</th>
+        </tr>
+      </thead>
+      <tbody>${trs}</tbody>
+    </table>
+  `;
+}
+window.setTab = k => { active = k; renderAll(); };
+renderAll();
+</script>
+</body>
+</html>

@@ -17,3 +17,10 @@
 | `affine/shared/src/adapters/pdf/pdf.ts` | Cleared `pdfMake.fonts` remote URLs | Remove external `cdn.affine.pro` URLs |
 | `affine/blocks/embed/src/embed-iframe-block/configs/providers/generic.ts` | Cleared `AFFINE_DOMAINS` | Remove AFFiNE cloud domain references |
 | `affine/widgets/linked-doc/src/import-doc/import-doc.ts` | Removed Discord redirect link | Remove external `affine.pro` link |
+| `framework/std/src/utils/layer.ts` | Tail O(1) fast-path + O(log N) binary search in `insertToOrderedArray` | Eliminate O(N²) bulk add & temporary array allocations |
+| `framework/std/src/gfx/layer.ts` | Cached `Map<GfxModel, number>` in `getZIndex()` invalidated on layer mutations | Eliminate O(N³) zIndex scans during bulk DOM block mount |
+| `framework/std/src/view/element/gfx-block-component.ts` | Microtask-coalesced `updateZIndex`, cached `xywh` bounds, static `transformOrigin`/`contain: layout style`, off-screen `content-visibility: hidden` culling | Cut 500-note mount from 17.65s → 0.90s and reduce pan/zoom style thrashing |
+| `affine/blocks/note/src/note-edgeless-block.ts` | Only measure `_noteFullHeight` when collapsed/resizing, batched in shared rAF queue | Eliminate O(N²) `MutationObserver` forced synchronous reflows |
+| `affine/blocks/surface/src/renderer/canvas-renderer.ts` | Cached `ElementRenderer` & resolved colors per scheme; microtask-coalesced `updateStackingCanvas` | Remove per-element DI/theme lookups and redundant stacking updates |
+| `affine/gfx/shape/src/element-renderer/shape/index.ts` | Low-zoom LOD fast path (`screenW < 46 && screenH < 34`) + sub-4.5px text skip | Push 5,000-node Canvas overview from 22.4 FPS → 59.5 FPS (0.7% jank) |
+| `affine/gfx/connector/src/renderer/element-renderer.ts` | Low-zoom (`zoom < 0.22`) crisp single-stroke connector fast path | Skip rough jitter, arrowheads & unreadable labels at bird's-eye zoom |

@@ -153,6 +153,12 @@ body,
   border-radius: 14px !important;
 }
 
+/* Low-zoom LOD: skip painting sub-2px rich text inside notes at bird's-eye overview zoom */
+.tb-viewport.tb-low-zoom affine-edgeless-note .edgeless-note-page-content {
+  content-visibility: hidden;
+  contain-intrinsic-size: 280px 110px;
+}
+
 .tb-viewport edgeless-toolbar-widget {
   --affine-background-overlay-panel-color: var(--tb-surface-solid);
 }

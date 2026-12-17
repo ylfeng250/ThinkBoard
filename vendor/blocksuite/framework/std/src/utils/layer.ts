@@ -47,15 +47,25 @@ export function ungroupIndex(index: string) {
 }
 
 export function insertToOrderedArray(array: GfxModel[], element: GfxModel) {
-  let idx = 0;
-  while (
-    idx < array.length &&
-    [SortOrder.BEFORE, SortOrder.SAME].includes(compare(array[idx], element))
-  ) {
-    ++idx;
+  // [thinkboard] O(1) tail fast-path + O(log N) binary search (replaces O(N) linear scan)
+  const len = array.length;
+  if (len === 0 || compare(array[len - 1], element) <= 0) {
+    array.push(element);
+    return;
   }
 
-  array.splice(idx, 0, element);
+  let lo = 0;
+  let hi = len;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (compare(array[mid], element) <= 0) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+
+  array.splice(lo, 0, element);
 }
 
 export function removeFromOrderedArray(array: GfxModel[], element: GfxModel) {

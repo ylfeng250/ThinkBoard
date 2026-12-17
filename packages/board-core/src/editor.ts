@@ -201,6 +201,14 @@ export function mountThinkBoardEditor(
           subs.push(gfx.surface.elementAdded.subscribe(scheduleGraph));
           subs.push(gfx.surface.elementUpdated.subscribe(scheduleGraph));
           subs.push(gfx.surface.elementRemoved.subscribe(scheduleGraph));
+          // Toggle low-zoom LOD class on the viewport container (single DOM toggle)
+          const syncLowZoom = () => {
+            if (!viewportEl) return;
+            const low = gfx.viewport.zoom < 0.2;
+            viewportEl.classList.toggle('tb-low-zoom', low);
+          };
+          syncLowZoom();
+          subs.push(gfx.viewport.zoomUpdated.subscribe(syncLowZoom));
           scheduleGraph();
           return;
         }

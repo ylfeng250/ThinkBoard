@@ -52,11 +52,6 @@ export const shape: ElementRenderer<ShapeElementModel> = (
   renderer,
   rc
 ) => {
-  const color = renderer.getColorValue(
-    model.color,
-    DefaultTheme.shapeTextColor,
-    true
-  );
   const fillColor = renderer.getColorValue(
     model.fillColor,
     DefaultTheme.shapeFillColor,
@@ -67,11 +62,72 @@ export const shape: ElementRenderer<ShapeElementModel> = (
     DefaultTheme.shapeStrokeColor,
     true
   );
+
+  // [thinkboard] Level-of-Detail fast path when shape is small on screen
+  const zoom = renderer.viewport.zoom;
+  const screenW = model.w * zoom;
+  const screenH = model.h * zoom;
+  if (screenW < 46 && screenH < 34) {
+    const [, , w, h] = model.deserializedXYWH;
+    if (model.rotate) {
+      const cx = w / 2;
+      const cy = h / 2;
+      ctx.setTransform(
+        matrix.translateSelf(cx, cy).rotateSelf(model.rotate).translateSelf(-cx, -cy)
+      );
+    } else {
+      ctx.setTransform(matrix);
+    }
+    if (model.shapeType === 'rect') {
+      if (model.filled) {
+        ctx.fillStyle = fillColor;
+        ctx.fillRect(0, 0, w, h);
+      }
+      if (model.strokeStyle !== 'none' && model.strokeWidth > 0) {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = model.strokeWidth;
+        ctx.strokeRect(0, 0, w, h);
+      }
+    } else {
+      ctx.beginPath();
+      if (model.shapeType === 'ellipse') {
+        ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      } else if (model.shapeType === 'diamond') {
+        ctx.moveTo(w / 2, 0);
+        ctx.lineTo(w, h / 2);
+        ctx.lineTo(w / 2, h);
+        ctx.lineTo(0, h / 2);
+        ctx.closePath();
+      } else {
+        ctx.moveTo(w / 2, 0);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+      }
+      if (model.filled) {
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+      }
+      if (model.strokeStyle !== 'none' && model.strokeWidth > 0) {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = model.strokeWidth;
+        ctx.stroke();
+      }
+    }
+    return;
+  }
+
+  const color = renderer.getColorValue(
+    model.color,
+    DefaultTheme.shapeTextColor,
+    true
+  );
   const colors = { color, fillColor, strokeColor };
 
   shapeRenderers[model.shapeType](model, ctx, matrix, renderer, rc, colors);
 
-  if (model.textDisplay) {
+  // [thinkboard] skip sub-pixel unreadable text wrapping & measurement at low zoom
+  if (model.textDisplay && model.fontSize * zoom >= 4.5) {
     renderText(model, ctx, colors);
   }
 };

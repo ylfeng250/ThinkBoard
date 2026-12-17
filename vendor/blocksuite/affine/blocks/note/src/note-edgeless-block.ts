@@ -29,6 +29,30 @@ import * as styles from './note-edgeless-block.css';
 
 export const AFFINE_EDGELESS_NOTE = 'affine-edgeless-note';
 
+// [thinkboard] shared rAF batch queue to prevent O(N^2) forced reflows across notes
+const pendingNoteMeasures = new Set<EdgelessNoteBlockComponent>();
+let noteMeasureRaf = 0;
+function scheduleNoteMeasure(note: EdgelessNoteBlockComponent) {
+  pendingNoteMeasures.add(note);
+  if (noteMeasureRaf) return;
+  noteMeasureRaf = requestAnimationFrame(() => {
+    noteMeasureRaf = 0;
+    const batch = Array.from(pendingNoteMeasures);
+    pendingNoteMeasures.clear();
+    // Phase 1: read all rects in one layout pass
+    const measured: Array<[EdgelessNoteBlockComponent, number]> = [];
+    for (const item of batch) {
+      if (!item.isConnected) continue;
+      const height = item._measureFullHeight();
+      if (height !== null) measured.push([item, height]);
+    }
+    // Phase 2: apply state writes without interleaved layout reads
+    for (const [item, height] of measured) {
+      item._applyMeasuredHeight(height);
+    }
+  });
+}
+
 export class EdgelessNoteBlockComponent extends toGfxBlockComponent(
   NoteBlockComponent
 ) {
@@ -198,17 +222,33 @@ export class EdgelessNoteBlockComponent extends toGfxBlockComponent(
       })
     );
 
+    // [thinkboard] only observe & measure collapsed/resizing notes, batched in rAF to avoid O(N^2) reflows
     const observer = new MutationObserver(() => {
-      const rect = this._noteContent?.getBoundingClientRect();
-      if (!rect) return;
-      const zoom = this.gfx.viewport.zoom;
-      const scale = this.model.props.edgeless.scale ?? 1;
-      this._noteFullHeight =
-        rect.height / scale / zoom + 2 * EDGELESS_BLOCK_CHILD_PADDING;
+      if (!this.model.props.edgeless.collapse && !this._isResizing) return;
+      scheduleNoteMeasure(this);
     });
     if (this._noteContent) {
       observer.observe(this, { childList: true, subtree: true });
-      _disposables.add(() => observer.disconnect());
+      _disposables.add(() => {
+        observer.disconnect();
+        pendingNoteMeasures.delete(this);
+      });
+    }
+  }
+
+  /** @internal [thinkboard] batched read helper */
+  _measureFullHeight(): number | null {
+    const rect = this._noteContent?.getBoundingClientRect();
+    if (!rect) return null;
+    const zoom = this.gfx.viewport.zoom;
+    const scale = this.model.props.edgeless.scale ?? 1;
+    return rect.height / scale / zoom + 2 * EDGELESS_BLOCK_CHILD_PADDING;
+  }
+
+  /** @internal [thinkboard] batched write helper */
+  _applyMeasuredHeight(height: number) {
+    if (Math.abs(this._noteFullHeight - height) > 0.5) {
+      this._noteFullHeight = height;
     }
   }
 

@@ -56,6 +56,25 @@ export const connector: ElementRenderer<
 
   ctx.setTransform(matrix);
 
+  const strokeColor = renderer.getColorValue(
+    model.stroke,
+    DefaultTheme.connectorColor,
+    true
+  );
+
+  // [thinkboard] low-zoom LOD fast path: skip rough jitter, arrowheads & unreadable labels
+  if (renderer.viewport.zoom < 0.22) {
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i][0], points[i][1]);
+    }
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = strokeWidth;
+    ctx.stroke();
+    return;
+  }
+
   const hasLabel = isConnectorWithLabel(model);
   let dx = 0;
   let dy = 0;
@@ -76,12 +95,6 @@ export const connector: ElementRenderer<
     path.rect(dx - 3 - 0.5, dy - 3 - 0.5, lw + 6 + 1, lh + 6 + 1);
     ctx.clip(path, 'evenodd');
   }
-
-  const strokeColor = renderer.getColorValue(
-    model.stroke,
-    DefaultTheme.connectorColor,
-    true
-  );
 
   renderPoints(
     model,
