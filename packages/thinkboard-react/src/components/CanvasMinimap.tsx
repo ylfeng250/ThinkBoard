@@ -2,8 +2,9 @@ import type {
   MinimapItemKind,
   ThinkBoardEditorHandle,
   ThinkBoardTheme,
-} from '@thinkboard/board-core';
-import { useI18n } from '@thinkboard/i18n/react';
+} from 'thinkboard-core';
+
+import { useThinkBoardI18n as useI18n } from '../useThinkBoardI18n.js';
 import { LocateFixed, Map as MapIcon, Minimize2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 

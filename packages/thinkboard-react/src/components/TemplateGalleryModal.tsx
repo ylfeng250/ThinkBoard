@@ -4,8 +4,9 @@ import {
   type ParadigmId,
   type ParadigmMeta,
   type ParadigmMode,
-} from '@thinkboard/board-core';
-import { useI18n } from '@thinkboard/i18n/react';
+} from 'thinkboard-core';
+
+import { useThinkBoardI18n as useI18n } from '../useThinkBoardI18n.js';
 import {
   BookOpen,
   Compass,

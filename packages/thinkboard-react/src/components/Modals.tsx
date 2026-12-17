@@ -1,5 +1,6 @@
-import { useI18n } from '@thinkboard/i18n/react';
 import { useState } from 'react';
+
+import { useThinkBoardI18n as useI18n } from '../useThinkBoardI18n.js';
 
 export function BookmarkModal({
   onCancel,

@@ -61,7 +61,11 @@ for (const k of enMap.keys()) {
 }
 
 // Scan source files for accidental hardcoded CJK strings (outside comments)
-const SCAN_DIRS = ['apps/web/src', 'packages/board-core/src'];
+const SCAN_DIRS = [
+  'apps/web/src',
+  'packages/thinkboard-core/src',
+  'packages/thinkboard-react/src',
+];
 const CJK_RE = /[\u4e00-\u9fff]/;
 
 function walk(dir, files = []) {

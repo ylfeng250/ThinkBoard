@@ -1,0 +1,22 @@
+ThinkBoard
+Copyright (c) 2026-present ThinkBoard Contributors
+
+This project incorporates components derived from BlockSuite, located in the
+`blocksuite/` directory of the AFFiNE monorepo:
+
+- Upstream repository: https://github.com/toeverything/AFFiNE
+- Upstream subdirectory: `blocksuite/`
+- Baseline release tag: `v0.27.4`
+- Baseline commit: `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (2026-08-17)
+- Upstream license: MIT License (per upstream root `LICENSE` and `LICENSE-MIT`;
+  only `packages/backend` and `packages/common/native` in upstream are under
+  the AFFiNE Enterprise Edition license, and neither directory is used or
+  copied by ThinkBoard).
+
+Embedded third-party libraries inside `blocksuite/` retain their original
+MIT licenses (`perfect-freehand`, `rough`, `path-data-parser`,
+`points-on-curve`, `points-on-path`).
+
+Modifications made by ThinkBoard to vendored BlockSuite files will be marked
+with `// [thinkboard]` comments and tracked in `vendor/blocksuite/PATCHES.md`
+starting in Phase P1.

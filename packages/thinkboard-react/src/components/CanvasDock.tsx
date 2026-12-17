@@ -2,9 +2,10 @@ import type {
   CanvasToolId,
   CanvasToolOptions,
   ConnectorStyleName,
-} from '@thinkboard/board-core';
-import type { TranslationKey } from '@thinkboard/i18n';
-import { useI18n } from '@thinkboard/i18n/react';
+  TranslationKey,
+} from 'thinkboard-core';
+
+import { useThinkBoardI18n as useI18n } from '../useThinkBoardI18n.js';
 import {
   ChevronUp,
   Circle,

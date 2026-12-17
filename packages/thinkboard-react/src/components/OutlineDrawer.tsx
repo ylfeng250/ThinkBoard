@@ -2,8 +2,9 @@ import {
   type BoardGraph,
   type BoardNode,
   graphToMarkdownOutline,
-} from '@thinkboard/board-core';
-import { useI18n } from '@thinkboard/i18n/react';
+} from 'thinkboard-core';
+
+import { useThinkBoardI18n as useI18n } from '../useThinkBoardI18n.js';
 import { Check, Code2, Copy, GitBranch, Network, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 

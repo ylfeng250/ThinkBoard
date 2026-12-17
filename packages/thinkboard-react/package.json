@@ -1,0 +1,67 @@
+{
+  "name": "thinkboard-react",
+  "version": "0.1.0",
+  "description": "Drop-in React infinite thinking whiteboard component with dual Canvas/Doc mode, mindmaps, sandboxed HTML prototypes, 10 thinking paradigms, lossless local save/restore, and WebMCP.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ylfeng250/ThinkBoard.git",
+    "directory": "packages/thinkboard-react"
+  },
+  "homepage": "https://thinkboard-e2p.pages.dev",
+  "bugs": {
+    "url": "https://github.com/ylfeng250/ThinkBoard/issues"
+  },
+  "keywords": [
+    "react",
+    "whiteboard",
+    "canvas",
+    "mindmap",
+    "local-first",
+    "ai",
+    "webmcp",
+    "thinkboard"
+  ],
+  "scripts": {
+    "build": "vite build && cp src/public-types.d.ts dist/index.d.ts"
+  },
+  "dependencies": {
+    "thinkboard-core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.5.2",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "vite": "^7.3.5"
+  }
+}

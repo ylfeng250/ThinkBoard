@@ -5,10 +5,14 @@
   "type": "module",
   "description": "ThinkBoard — AI-friendly infinite thinking whiteboard built on standalone BlockSuite.",
   "scripts": {
-    "dev": "pnpm --filter @thinkboard/web dev",
-    "build": "pnpm --filter @thinkboard/web build",
+    "dev": "pnpm build:packages && pnpm --filter @thinkboard/web dev",
+    "build:core": "pnpm --filter thinkboard-core build",
+    "build:react": "pnpm --filter thinkboard-react build",
+    "build:packages": "pnpm build:core && pnpm build:react",
+    "build": "pnpm build:packages && pnpm --filter @thinkboard/web build",
     "preview": "pnpm --filter @thinkboard/web preview",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "pack:check": "node scripts/check-npm-packages.mjs",
     "deploy": "pnpm check:i18n && pnpm build && node scripts/deploy-pages.mjs"
   },
   "devDependencies": {

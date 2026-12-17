@@ -1,8 +1,9 @@
 import type {
   ThinkBoardWebMcpRuntime,
   WebMcpToolDescriptor,
-} from '@thinkboard/board-core';
-import { useI18n } from '@thinkboard/i18n/react';
+} from 'thinkboard-core';
+
+import { useThinkBoardI18n as useI18n } from '../useThinkBoardI18n.js';
 import {
   Check,
   Copy,
@@ -35,10 +36,12 @@ function downloadFile(content: string, filename: string, mime: string) {
 
 export function WebMcpModal({
   runtime,
+  skillBaseUrl,
   onClose,
   onCopied,
 }: {
   runtime: ThinkBoardWebMcpRuntime | null;
+  skillBaseUrl?: string;
   onClose: () => void;
   onCopied?: (msg: string) => void;
 }) {
@@ -49,7 +52,10 @@ export function WebMcpModal({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [testOutput, setTestOutput] = useState<string | null>(null);
 
-  const origin = useMemo(() => getOriginBase(), []);
+  const origin = useMemo(
+    () => (skillBaseUrl ? skillBaseUrl.replace(/\/$/, '') : getOriginBase()),
+    [skillBaseUrl]
+  );
   const skillUrl = `${origin}/skill/SKILL.md`;
   const scriptUrl = `${origin}/skill/thinkboard-cdp.mjs`;
 
@@ -71,7 +77,7 @@ export function WebMcpModal({
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/skill/SKILL.md')
+    fetch(skillUrl)
       .then(r => (r.ok ? r.text() : ''))
       .then(text => {
         if (!cancelled) setSkillMd(text);
@@ -79,7 +85,7 @@ export function WebMcpModal({
       .catch(() => {
         // ignore
       });
-    fetch('/skill/thinkboard-cdp.mjs')
+    fetch(scriptUrl)
       .then(r => (r.ok ? r.text() : ''))
       .then(text => {
         if (!cancelled) setScriptSrc(text);
@@ -90,7 +96,7 @@ export function WebMcpModal({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [skillUrl, scriptUrl]);
 
   const copyText = async (id: string, text: string) => {
     if (!text) return;
