@@ -13,7 +13,9 @@ Operate an open **ThinkBoard** whiteboard directly from any Coding Agent (Claude
 
 ---
 
-## 1. Prerequisites & Connection
+## 1. Installation & Connection
+
+> **Installing this skill**: Save this file as `SKILL.md` and `https://thinkboard-e2p.pages.dev/skill/thinkboard-cdp.mjs` as `scripts/thinkboard-cdp.mjs` inside the skills directory used by your current Coding Agent (let the agent choose its own standard global or project skills folder).
 
 1. Open ThinkBoard in Chrome started with a CDP debugging port (default `9222`):
 

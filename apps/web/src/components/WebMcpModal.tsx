@@ -53,10 +53,9 @@ export function WebMcpModal({
   const skillUrl = `${origin}/skill/SKILL.md`;
   const scriptUrl = `${origin}/skill/thinkboard-cdp.mjs`;
 
-  const installCommand = useMemo(
-    () =>
-      `mkdir -p ~/.claude/skills/thinkboard-webmcp/scripts && curl -fsSL ${skillUrl} -o ~/.claude/skills/thinkboard-webmcp/SKILL.md && curl -fsSL ${scriptUrl} -o ~/.claude/skills/thinkboard-webmcp/scripts/thinkboard-cdp.mjs`,
-    [skillUrl, scriptUrl]
+  const installPrompt = useMemo(
+    () => t('webmcp.installPromptText', { skillUrl, scriptUrl }),
+    [t, skillUrl, scriptUrl]
   );
 
   const agentPrompt = useMemo(
@@ -192,12 +191,48 @@ export function WebMcpModal({
           <div className="tb-webmcp-box">
             <div className="tb-webmcp-box-head">
               <span className="tb-webmcp-box-label">
+                {t('webmcp.scriptUrlLabel')}
+              </span>
+              <div className="tb-webmcp-box-btns">
+                <a
+                  className="tb-mini-btn"
+                  href={scriptUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink size={12} />
+                  <span>{t('webmcp.openLink')}</span>
+                </a>
+                <button
+                  type="button"
+                  className="tb-mini-btn primary"
+                  onClick={() => void copyText('scriptUrl', scriptUrl)}
+                >
+                  {copiedId === 'scriptUrl' ? (
+                    <Check size={12} />
+                  ) : (
+                    <Copy size={12} />
+                  )}
+                  <span>
+                    {copiedId === 'scriptUrl'
+                      ? t('common.copied')
+                      : t('webmcp.copyUrl')}
+                  </span>
+                </button>
+              </div>
+            </div>
+            <code className="tb-webmcp-inline-code">{scriptUrl}</code>
+          </div>
+
+          <div className="tb-webmcp-box">
+            <div className="tb-webmcp-box-head">
+              <span className="tb-webmcp-box-label">
                 {t('webmcp.installCmdLabel')}
               </span>
               <button
                 type="button"
                 className="tb-mini-btn primary"
-                onClick={() => void copyText('cmd', installCommand)}
+                onClick={() => void copyText('cmd', installPrompt)}
               >
                 {copiedId === 'cmd' ? <Check size={12} /> : <Terminal size={12} />}
                 <span>
@@ -205,10 +240,10 @@ export function WebMcpModal({
                 </span>
               </button>
             </div>
-            <code className="tb-webmcp-inline-code">{installCommand}</code>
+            <div className="tb-webmcp-prompt-preview">{installPrompt}</div>
           </div>
 
-          <div className="tb-webmcp-box full">
+          <div className="tb-webmcp-box">
             <div className="tb-webmcp-box-head">
               <span className="tb-webmcp-box-label">
                 {t('webmcp.agentPromptLabel')}
