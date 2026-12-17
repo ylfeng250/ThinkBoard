@@ -28,6 +28,7 @@ import {
 import { BlockStdScope } from '@blocksuite/std';
 import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
 import type { ExtensionType, Store, Workspace } from '@blocksuite/store';
+import { Bound } from '@blocksuite/global/gfx';
 import { effect, signal } from '@preact/signals-core';
 import { Subject, type Subscription } from 'rxjs';
 
@@ -54,6 +55,28 @@ export type ConnectorStyleName = 'curve' | 'orthogonal' | 'straight';
 export interface CanvasToolOptions {
   shapeName?: ShapeName;
   connectorStyle?: ConnectorStyleName;
+}
+
+export type MinimapItemKind =
+  | 'note'
+  | 'frame'
+  | 'prototype'
+  | 'bookmark'
+  | 'shape'
+  | 'mindmap'
+  | 'other';
+
+export interface MinimapItem {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind: MinimapItemKind;
+}
+
+export interface MinimapSnapshot {
+  viewport: { x: number; y: number; w: number; h: number };
+  items: MinimapItem[];
 }
 
 export interface ThinkBoardEditorOptions {
@@ -84,6 +107,9 @@ export interface ThinkBoardEditorHandle {
   canUndo: () => boolean;
   canRedo: () => boolean;
   fitToScreen: () => void;
+  panToWorld: (x: number, y: number) => void;
+  getMinimapSnapshot: () => MinimapSnapshot | null;
+  subscribeMinimap: (listener: () => void) => () => void;
   getGraph: () => BoardGraph;
   dispose: () => void;
 }
@@ -123,6 +149,22 @@ export function mountThinkBoardEditor(
   let subs: Subscription[] = [];
   let cleanups: Array<() => void> = [];
   let graphTimer: number | undefined;
+  const minimapListeners = new Set<() => void>();
+  let minimapRaf = 0;
+
+  const notifyMinimap = () => {
+    if (minimapListeners.size === 0 || minimapRaf) return;
+    minimapRaf = window.requestAnimationFrame(() => {
+      minimapRaf = 0;
+      for (const fn of minimapListeners) {
+        try {
+          fn();
+        } catch {
+          // ignore
+        }
+      }
+    });
+  };
 
   const getCommonExtensions = (): ExtensionType[] => [
     FontConfigExtension([]),
@@ -185,6 +227,10 @@ export function mountThinkBoardEditor(
 
   const cleanupMount = () => {
     window.clearTimeout(graphTimer);
+    if (minimapRaf) {
+      window.cancelAnimationFrame(minimapRaf);
+      minimapRaf = 0;
+    }
     for (const s of subs) s.unsubscribe();
     subs = [];
     for (const fn of cleanups) fn();
@@ -243,14 +289,34 @@ export function mountThinkBoardEditor(
     }
 
     // Subscribe to store & surface changes
-    subs.push(store.slots.blockUpdated.subscribe(scheduleGraph));
+    subs.push(
+      store.slots.blockUpdated.subscribe(() => {
+        scheduleGraph();
+        notifyMinimap();
+      })
+    );
     const bindSurface = () => {
       try {
         const gfx = std.get(GfxControllerIdentifier);
         if (gfx.surface) {
-          subs.push(gfx.surface.elementAdded.subscribe(scheduleGraph));
-          subs.push(gfx.surface.elementUpdated.subscribe(scheduleGraph));
-          subs.push(gfx.surface.elementRemoved.subscribe(scheduleGraph));
+          subs.push(
+            gfx.surface.elementAdded.subscribe(() => {
+              scheduleGraph();
+              notifyMinimap();
+            })
+          );
+          subs.push(
+            gfx.surface.elementUpdated.subscribe(() => {
+              scheduleGraph();
+              notifyMinimap();
+            })
+          );
+          subs.push(
+            gfx.surface.elementRemoved.subscribe(() => {
+              scheduleGraph();
+              notifyMinimap();
+            })
+          );
           // Toggle low-zoom LOD class on the viewport container (single DOM toggle)
           const syncLowZoom = () => {
             if (!viewportEl) return;
@@ -260,6 +326,7 @@ export function mountThinkBoardEditor(
           };
           syncLowZoom();
           subs.push(gfx.viewport.zoomUpdated.subscribe(syncLowZoom));
+          subs.push(gfx.viewport.viewportUpdated.subscribe(notifyMinimap));
           cleanups.push(
             effect(() => {
               const name = gfx.tool.currentToolName$.value;
@@ -267,6 +334,7 @@ export function mountThinkBoardEditor(
             })
           );
           scheduleGraph();
+          notifyMinimap();
           return;
         }
       } catch {
@@ -380,6 +448,79 @@ export function mountThinkBoardEditor(
     }
   };
 
+  const panToWorld = (x: number, y: number) => {
+    if (currentMode !== 'edgeless') return;
+    try {
+      std.get(GfxControllerIdentifier).viewport.setCenter(x, y);
+    } catch {
+      // ignore
+    }
+  };
+
+  const getMinimapSnapshot = (): MinimapSnapshot | null => {
+    if (currentMode !== 'edgeless') return null;
+    try {
+      const gfx = std.get(GfxControllerIdentifier);
+      const vb = gfx.viewport.viewportBounds;
+      const items: MinimapItem[] = [];
+
+      const pushBound = (xywh: unknown, kind: MinimapItemKind) => {
+        if (typeof xywh !== 'string') return;
+        const b = Bound.deserialize(xywh);
+        if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || b.w <= 0 || b.h <= 0) {
+          return;
+        }
+        items.push({ x: b.x, y: b.y, w: b.w, h: b.h, kind });
+      };
+
+      for (const b of store.getBlocksByFlavour('affine:frame')) {
+        pushBound((b.model as any).props?.xywh, 'frame');
+      }
+      for (const b of store.getBlocksByFlavour('affine:note')) {
+        pushBound((b.model as any).props?.xywh, 'note');
+      }
+      for (const b of store.getBlocksByFlavour('affine:embed-html')) {
+        pushBound((b.model as any).props?.xywh, 'prototype');
+      }
+      for (const b of store.getBlocksByFlavour('affine:bookmark')) {
+        pushBound((b.model as any).props?.xywh, 'bookmark');
+      }
+      for (const b of store.getBlocksByFlavour('affine:image')) {
+        pushBound((b.model as any).props?.xywh, 'other');
+      }
+
+      const els = gfx.surface?.elementModels ?? [];
+      // Cap minimap canvas elements via stride sampling for O(1) draw cost even at 12k+ nodes
+      const stride = els.length > 2000 ? Math.ceil(els.length / 2000) : 1;
+      for (let i = 0; i < els.length; i += stride) {
+        const el = els[i] as any;
+        if (el.type === 'connector' || el.type === 'group') continue;
+        const kind: MinimapItemKind =
+          el.type === 'mindmap'
+            ? 'mindmap'
+            : el.type === 'shape'
+              ? 'shape'
+              : 'other';
+        pushBound(el.xywh, kind);
+      }
+
+      return {
+        viewport: { x: vb.x, y: vb.y, w: vb.w, h: vb.h },
+        items,
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  const subscribeMinimap = (listener: () => void) => {
+    minimapListeners.add(listener);
+    notifyMinimap();
+    return () => {
+      minimapListeners.delete(listener);
+    };
+  };
+
   renderMode(currentMode);
 
   return {
@@ -402,6 +543,9 @@ export function mountThinkBoardEditor(
     canUndo: () => store.canUndo,
     canRedo: () => store.canRedo,
     fitToScreen,
+    panToWorld,
+    getMinimapSnapshot,
+    subscribeMinimap,
     getGraph: () => buildBoardGraph(std),
     dispose: cleanupMount,
   };

@@ -24,6 +24,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CanvasDock } from './components/CanvasDock.js';
+import { CanvasMinimap } from './components/CanvasMinimap.js';
 import { BookmarkModal, PrototypeEditorModal } from './components/Modals.js';
 import { OutlineDrawer } from './components/OutlineDrawer.js';
 
@@ -44,6 +45,8 @@ export function App() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const workspaceRef = useRef<ThinkBoardWorkspace | null>(null);
   const editorRef = useRef<ThinkBoardEditorHandle | null>(null);
+  const [editorHandle, setEditorHandle] =
+    useState<ThinkBoardEditorHandle | null>(null);
 
   const [ready, setReady] = useState(false);
   const [boards, setBoards] = useState<BoardMeta[]>([]);
@@ -116,6 +119,7 @@ export function App() {
         onZoomChange: z => setZoom(z),
       });
       editorRef.current = handle;
+      setEditorHandle(handle);
       setMode('edgeless');
 
       (window as any).thinkboard = {
@@ -495,22 +499,29 @@ export function App() {
           data-ready={ready ? 'true' : 'false'}
         />
 
-        {/* Original ThinkBoard Studio Bottom Dock (Edgeless Mode) */}
+        {/* Original ThinkBoard Studio Bottom Dock & Minimap (Edgeless Mode) */}
         {mode === 'edgeless' && (
-          <CanvasDock
-            activeTool={activeTool}
-            zoom={zoom}
-            onSelectTool={handleSelectTool}
-            onZoomIn={() => editorRef.current?.zoomIn()}
-            onZoomOut={() => editorRef.current?.zoomOut()}
-            onResetZoom={() => editorRef.current?.setZoom(1)}
-            onFitToScreen={() => editorRef.current?.fitToScreen()}
-            onUndo={() => editorRef.current?.undo()}
-            onRedo={() => editorRef.current?.redo()}
-            onAddMindmap={handleAddMindmap}
-            onAddPrototype={handleAddPrototype}
-            onOpenBookmark={() => setBookmarkModal(true)}
-          />
+          <>
+            <CanvasDock
+              activeTool={activeTool}
+              zoom={zoom}
+              onSelectTool={handleSelectTool}
+              onZoomIn={() => editorRef.current?.zoomIn()}
+              onZoomOut={() => editorRef.current?.zoomOut()}
+              onResetZoom={() => editorRef.current?.setZoom(1)}
+              onFitToScreen={() => editorRef.current?.fitToScreen()}
+              onUndo={() => editorRef.current?.undo()}
+              onRedo={() => editorRef.current?.redo()}
+              onAddMindmap={handleAddMindmap}
+              onAddPrototype={handleAddPrototype}
+              onOpenBookmark={() => setBookmarkModal(true)}
+            />
+            <CanvasMinimap
+              editor={editorHandle}
+              theme={theme}
+              boardKey={activeId}
+            />
+          </>
         )}
       </main>
 

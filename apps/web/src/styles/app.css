@@ -1056,6 +1056,109 @@ body,
   }
 }
 
+/* Bottom-right Canvas Minimap Navigator */
+.tb-minimap {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  border-radius: 13px;
+  overflow: hidden;
+  background: var(--tb-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--tb-border-strong);
+  box-shadow: var(--tb-shadow-md);
+  user-select: none;
+}
+
+.tb-minimap-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px 4px 10px;
+  border-bottom: 1px solid var(--tb-border);
+}
+
+.tb-minimap-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--tb-text-muted);
+}
+
+.tb-minimap-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tb-minimap-btn {
+  border: none;
+  background: transparent;
+  color: var(--tb-text-muted);
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tb-minimap-btn:hover {
+  background: var(--tb-surface-hover);
+  color: var(--tb-text);
+}
+
+.tb-minimap-canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.tb-minimap-canvas:active {
+  cursor: grabbing;
+}
+
+.tb-minimap-toggle {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 25;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--tb-border);
+  background: var(--tb-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: var(--tb-text-secondary);
+  box-shadow: var(--tb-shadow-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tb-minimap-toggle:hover {
+  background: var(--tb-surface-solid);
+  color: var(--tb-text);
+}
+
+@media (max-width: 1120px) {
+  .tb-minimap {
+    bottom: 74px;
+  }
+  .tb-minimap-toggle {
+    bottom: 74px;
+  }
+}
+
 @media (max-width: 960px) {
   .tb-sidebar {
     position: fixed;
