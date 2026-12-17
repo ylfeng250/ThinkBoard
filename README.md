@@ -29,7 +29,7 @@
 
 ## 核心特性
 
-- **完全独立的精简内核**：从 BlockSuite（MIT）裁剪抽取 51 个核心包（[vendor/blocksuite](vendor/blocksuite/PATCHES.md)），零外部 AFFiNE 依赖与外链请求。
+- **独立轻量化内核**：裁剪并优化后的 51 个独立核心包（[vendor/blocksuite](vendor/blocksuite/PATCHES.md)），纯静态即可独立部署。
 - **原创工作室风格界面**：
   - 底部极简悬浮工具坞（选择、抓手、文本、笔记、图形、连线、画笔/荧光笔、橡皮、Frame、脑图、原型、链接），支持键盘快捷键双向同步。
   - 右下角可收起**画布缩略图导航**，点击跳转、拖拽平移、一键定位全局，大图不再迷路。
