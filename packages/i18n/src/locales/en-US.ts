@@ -269,7 +269,7 @@ export const enUS: LocaleSchema = {
     installPromptText: 'Install the ThinkBoard WebMCP Skill for me: download {{skillUrl}} as SKILL.md and {{scriptUrl}} as scripts/thinkboard-cdp.mjs, and place them in the appropriate skills directory for your current Coding Agent.',
     copyCmd: 'Copy Install Prompt',
     agentPromptLabel: 'Ready-to-paste prompt to operate this board',
-    agentPromptText: 'Read the ThinkBoard WebMCP Skill at {{url}}, connect to my open ThinkBoard tab over Chrome CDP (127.0.0.1:9222), inspect the current board graph first, and help me organize and build on the canvas.',
+    agentPromptText: 'Read the ThinkBoard WebMCP Skill at {{url}}, connect to my open ThinkBoard tab over Chrome CDP, inspect the current board graph first, and help me organize and build on the canvas.',
     copyPrompt: 'Copy Prompt',
     tabSkill: 'SKILL.md',
     tabScript: 'CDP CLI (thinkboard-cdp.mjs)',

@@ -267,7 +267,7 @@ export const zhCN = {
     installPromptText: '请帮我安装 ThinkBoard WebMCP Skill：下载 {{skillUrl}}（保存为 SKILL.md）和 {{scriptUrl}}（保存为 scripts/thinkboard-cdp.mjs），按你当前环境的规范自动安装到对应的 Skills 目录中。',
     copyCmd: '复制安装指令',
     agentPromptLabel: '直接粘贴给 Coding Agent 操作当前白板',
-    agentPromptText: '请先阅读 {{url}} 中的 ThinkBoard WebMCP Skill 说明，并通过 Chrome CDP（127.0.0.1:9222）连接我当前打开的 ThinkBoard 画布，先读取当前白板结构，然后按我的需求协助绘制与整理。',
+    agentPromptText: '请先阅读 {{url}} 中的 ThinkBoard WebMCP Skill 说明，并通过 Chrome CDP 连接我当前打开的 ThinkBoard 画布，先读取当前白板结构，然后按我的需求协助绘制与整理。',
     copyPrompt: '复制指令',
     tabSkill: 'SKILL.md 全文',
     tabScript: 'CDP 脚本 (thinkboard-cdp.mjs)',

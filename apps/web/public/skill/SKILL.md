@@ -17,7 +17,14 @@ Operate an open **ThinkBoard** whiteboard directly from any Coding Agent (Claude
 
 > **Installing this skill**: Save this file as `SKILL.md` and `https://thinkboard-e2p.pages.dev/skill/thinkboard-cdp.mjs` as `scripts/thinkboard-cdp.mjs` inside the skills directory used by your current Coding Agent (let the agent choose its own standard global or project skills folder).
 
-1. Open ThinkBoard in Chrome started with a CDP debugging port (default `9222`):
+### Connect Option A (Recommended — Your Daily Chrome, Zero Restart!)
+1. In your existing Chrome (Chrome 136+), open `chrome://inspect/#remote-debugging` and turn on **Allow remote debugging**.
+2. Open `https://thinkboard-e2p.pages.dev` in any tab.
+3. Run `node scripts/thinkboard-cdp.mjs status` — **`thinkboard-cdp.mjs` automatically reads Chrome's `DevToolsActivePort` and starts a lightweight local session daemon**, keeping **one single WebSocket connection** alive across all subsequent calls.
+4. Click **Allow** on Chrome's "Allow remote debugging?" dialog **just once** — all following `list`, `call`, and `screenshot` commands reuse that session with **zero repeated prompts**! (Run `node scripts/thinkboard-cdp.mjs disconnect` when finished, or let it auto-exit after 30 min idle.)
+
+### Connect Option B (Dedicated Chrome Debugging Profile — Zero Prompts)
+If you prefer a separate Chrome window with no approval dialog at all:
 
 ```bash
 # macOS
@@ -30,17 +37,11 @@ Operate an open **ThinkBoard** whiteboard directly from any Coding Agent (Claude
 google-chrome --remote-debugging-port=9222 --user-data-dir=/tmp/thinkboard-cdp https://thinkboard-e2p.pages.dev
 ```
 
-2. Download the zero-dependency helper script (once) or keep it next to this skill:
+### Verify Connection & Discover Tools
 
 ```bash
-curl -fsSL https://thinkboard-e2p.pages.dev/skill/thinkboard-cdp.mjs -o thinkboard-cdp.mjs
-```
-
-3. Verify the connection and discover all registered WebMCP tools:
-
-```bash
-node thinkboard-cdp.mjs status
-node thinkboard-cdp.mjs list
+node scripts/thinkboard-cdp.mjs status
+node scripts/thinkboard-cdp.mjs list
 ```
 
 > **Alternative (Playwright / Browser Eval)**: If your agent already controls a browser tab via Playwright or a built-in browser tool, call `window.thinkboardWebMCP.listTools()` and `await window.thinkboardWebMCP.callTool(name, args)` directly inside `page.evaluate(...)`. ThinkBoard also registers every tool natively via W3C `document.modelContext.registerTool(...)` when supported by the browser.
