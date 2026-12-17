@@ -5,7 +5,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-thinkboard--e2p.pages.dev-4F46E5?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://thinkboard-e2p.pages.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](vendor/blocksuite/LICENSE)
 
-👉 **在线体验地址**：**https://thinkboard-e2p.pages.dev**（纯前端本地优先，数据自动保存在浏览器 IndexedDB，打开即用）
+👉 **在线体验地址**：[**https://thinkboard-e2p.pages.dev**](https://thinkboard-e2p.pages.dev) （纯前端本地优先，数据自动保存在浏览器 IndexedDB，打开即用）
 
 ---
 
