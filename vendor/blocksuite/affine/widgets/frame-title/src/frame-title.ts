@@ -38,18 +38,24 @@ export class AffineFrameTitle extends SignalWatcher(
   private _cachedWidth = 0;
 
   get colors() {
-    let backgroundColor = this.std
-      .get(ThemeProvider)
-      .getColorValue(this.model.props.background, undefined, true);
+    // [thinkboard] Subscribe to ThemeProvider.theme$ so frame title pills adapt on live theme switch.
+    const themeProvider = this.std.get(ThemeProvider);
+    const theme = themeProvider.theme$.value;
+    let backgroundColor = themeProvider.getColorValue(
+      this.model.props.background,
+      undefined,
+      true,
+      theme
+    );
     if (isTransparent(backgroundColor)) {
-      backgroundColor = this.std
-        .get(ThemeProvider)
-        .getCssVariableColor(themeToVar('edgeless/frame/background/white'));
+      backgroundColor = themeProvider.getCssVariableColor(
+        themeToVar('edgeless/frame/background/white'),
+        theme
+      );
     }
 
     const { r, g, b, a } = parseStringToRgba(backgroundColor);
 
-    const theme = this.std.get(ThemeProvider).theme;
     let textColor: string;
     {
       let rPrime, gPrime, bPrime;

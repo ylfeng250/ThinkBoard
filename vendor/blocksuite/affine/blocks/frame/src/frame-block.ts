@@ -81,9 +81,14 @@ export class FrameBlockComponent extends GfxBlockComponent<FrameBlockModel> {
 
   override renderGfxBlock() {
     const { model, showBorder, std } = this;
-    const backgroundColor = std
-      .get(ThemeProvider)
-      .generateColorProperty(model.props.background, DefaultTheme.transparent);
+    // [thinkboard] Subscribe to ThemeProvider.theme$ so light/dark adaptive frames update reactively.
+    const themeProvider = std.get(ThemeProvider);
+    const activeTheme = themeProvider.theme$.value;
+    const backgroundColor = themeProvider.generateColorProperty(
+      model.props.background,
+      DefaultTheme.transparent,
+      activeTheme
+    );
     const _isNavigator =
       this.gfx.tool.currentToolName$.value === 'frameNavigator';
     const frameIndex = this.gfx.layer.getZIndex(model);

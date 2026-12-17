@@ -2,14 +2,21 @@ import {
   type BoardGraph,
   type BoardMeta,
   type BoardNode,
+  buildParadigmBoard,
   type CanvasToolId,
   type CanvasToolOptions,
+  getParadigmByBoardId,
+  isParadigmBoardId,
   mountThinkBoardEditor,
+  PARADIGM_CATALOG,
+  type ParadigmId,
+  type ParadigmMeta,
+  type ParadigmMode,
   type ThinkBoardEditorHandle,
   type ThinkBoardTheme,
   ThinkBoardWorkspace,
 } from '@thinkboard/board-core';
-import { t as globalT } from '@thinkboard/i18n';
+import { getLocale, t as globalT } from '@thinkboard/i18n';
 import { useI18n } from '@thinkboard/i18n/react';
 import {
   Download,
@@ -21,18 +28,47 @@ import {
   Network,
   PanelLeft,
   Plus,
+  Sparkles,
   Sun,
   Trash2,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { CanvasDock } from './components/CanvasDock.js';
 import { CanvasMinimap } from './components/CanvasMinimap.js';
 import { BookmarkModal, PrototypeEditorModal } from './components/Modals.js';
 import { OutlineDrawer } from './components/OutlineDrawer.js';
+import { TemplateGalleryModal } from './components/TemplateGalleryModal.js';
 
 const THEME_KEY = 'thinkboard-theme';
 const ACTIVE_BOARD_KEY = 'thinkboard-active-board';
+const PARADIGMS_PROVISIONED_KEY = 'thinkboard-paradigms-provisioned-v1';
+const SEEDED_BOARDS_KEY = 'thinkboard-seeded-boards-v1';
+
+type SeedPlan =
+  | { kind: 'welcome' }
+  | { kind: 'paradigm'; paradigmId: ParadigmId; mode: ParadigmMode };
+
+function readSeededBoards(): Set<string> {
+  try {
+    const raw = localStorage.getItem(SEEDED_BOARDS_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return new Set(Array.isArray(arr) ? arr.filter(x => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function markBoardSeeded(boardId: string) {
+  try {
+    const set = readSeededBoards();
+    set.add(boardId);
+    localStorage.setItem(SEEDED_BOARDS_KEY, JSON.stringify([...set]));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 function downloadText(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -69,6 +105,7 @@ export function App() {
   );
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
   const [bookmarkModal, setBookmarkModal] = useState(false);
   const [editingProto, setEditingProto] = useState<BoardNode | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -94,7 +131,7 @@ export function App() {
   }, []);
 
   const openBoardById = useCallback(
-    async (boardId: string, seedIfWelcome = false) => {
+    async (boardId: string, seedPlan?: SeedPlan) => {
       const ws = workspaceRef.current;
       const mount = mountRef.current;
       if (!ws || !mount) return;
@@ -132,28 +169,60 @@ export function App() {
         editor: handle,
         ops: handle.ops,
         getGraph: handle.getGraph,
+        buildParadigmBoard,
       };
 
-      if (seedIfWelcome) {
+      const paradigmMeta = getParadigmByBoardId(boardId);
+      const effectivePlan: SeedPlan | null =
+        seedPlan ??
+        (paradigmMeta && !readSeededBoards().has(boardId)
+          ? { kind: 'paradigm', paradigmId: paradigmMeta.id, mode: 'example' }
+          : null);
+
+      if (effectivePlan) {
         window.setTimeout(() => {
+          if (editorRef.current !== handle) return;
           try {
-            handle.ops.seedWelcomeBoard();
+            if (effectivePlan.kind === 'welcome') {
+              if (handle.ops.isEmptyBoard()) {
+                handle.ops.seedWelcomeBoard();
+              }
+              markBoardSeeded(boardId);
+            } else {
+              if (handle.ops.isEmptyBoard()) {
+                buildParadigmBoard(
+                  handle.ops,
+                  effectivePlan.paradigmId,
+                  effectivePlan.mode,
+                  getLocale()
+                );
+                if (paradigmMeta) {
+                  const localizedTitle = globalT(paradigmMeta.titleKey);
+                  ws.renameBoard(boardId, localizedTitle);
+                  setTitleDraft(localizedTitle);
+                  refreshBoards();
+                }
+              }
+              markBoardSeeded(boardId);
+            }
             window.setTimeout(() => {
+              if (editorRef.current !== handle) return;
               handle.fitToScreen();
               setGraph(handle.getGraph());
-            }, 260);
+            }, 280);
           } catch (err) {
-            console.error('Failed to seed welcome board', err);
+            console.error('Failed to seed board', err);
           }
         }, 120);
       } else {
         window.setTimeout(() => {
+          if (editorRef.current !== handle) return;
           handle.fitToScreen();
           setGraph(handle.getGraph());
         }, 220);
       }
     },
-    [theme]
+    [refreshBoards, theme]
   );
 
   // Boot workspace once
@@ -170,7 +239,7 @@ export function App() {
 
       let list = ws.listBoards();
       let initialId = '';
-      let isFresh = false;
+      let initialSeedPlan: SeedPlan | undefined;
 
       if (list.length === 0) {
         const created = await ws.createBoard(
@@ -178,16 +247,28 @@ export function App() {
           'board:welcome'
         );
         initialId = created.meta.id;
-        isFresh = true;
+        initialSeedPlan = { kind: 'welcome' };
         list = ws.listBoards();
       } else {
         const saved = localStorage.getItem(ACTIVE_BOARD_KEY);
         initialId = list.some(b => b.id === saved) ? saved! : list[0].id;
       }
 
+      // Provision all 10 independent thinking paradigm reference boards once
+      if (localStorage.getItem(PARADIGMS_PROVISIONED_KEY) !== '1') {
+        const existingIds = new Set(ws.listBoards().map(b => b.id));
+        for (const p of PARADIGM_CATALOG) {
+          if (!existingIds.has(p.boardId)) {
+            await ws.createBoard(globalT(p.titleKey), p.boardId);
+          }
+        }
+        localStorage.setItem(PARADIGMS_PROVISIONED_KEY, '1');
+        list = ws.listBoards();
+      }
+
       setBoards(list);
       setReady(true);
-      await openBoardById(initialId, isFresh);
+      await openBoardById(initialId, initialSeedPlan);
     })().catch(console.error);
 
     return () => {
@@ -216,13 +297,36 @@ export function App() {
   const handleCreateBoard = async () => {
     const ws = workspaceRef.current;
     if (!ws) return;
-    const nextIdx = boards.length + 1;
+    const customCount = boards.filter(b => !isParadigmBoardId(b.id)).length;
+    const nextIdx = customCount + 1;
     const created = await ws.createBoard(
       t('board.newBoardPrefix', { index: nextIdx })
     );
     refreshBoards();
-    await openBoardById(created.meta.id, false);
+    await openBoardById(created.meta.id);
     showToast(t('toast.createdBoard', { title: created.meta.title }));
+  };
+
+  const handleCreateFromParadigm = async (
+    meta: ParadigmMeta,
+    templateMode: ParadigmMode
+  ) => {
+    setTemplateGalleryOpen(false);
+    const ws = workspaceRef.current;
+    if (!ws) return;
+    const baseTitle = t(meta.titleKey);
+    const title =
+      templateMode === 'blank'
+        ? `${baseTitle} · ${t('templates.blankSuffix')}`
+        : baseTitle;
+    const created = await ws.createBoard(title);
+    refreshBoards();
+    await openBoardById(created.meta.id, {
+      kind: 'paradigm',
+      paradigmId: meta.id,
+      mode: templateMode,
+    });
+    showToast(t('templates.createdFromTemplate', { title }));
   };
 
   const handleDeleteBoard = async (id: string, e: React.MouseEvent) => {
@@ -235,10 +339,27 @@ export function App() {
     ws.deleteBoard(id);
     const next = refreshBoards();
     if (id === activeId && next[0]) {
-      await openBoardById(next[0].id, false);
+      await openBoardById(next[0].id);
     }
     showToast(t('toast.deletedBoard'));
   };
+
+  const { userBoards, paradigmBoards } = useMemo(() => {
+    const catalogOrder = new Map(
+      PARADIGM_CATALOG.map((item, idx) => [item.boardId, idx])
+    );
+    const userList: BoardMeta[] = [];
+    const paradigmList: BoardMeta[] = [];
+    for (const b of boards) {
+      if (isParadigmBoardId(b.id)) paradigmList.push(b);
+      else userList.push(b);
+    }
+    paradigmList.sort(
+      (a, b) =>
+        (catalogOrder.get(a.id) ?? 999) - (catalogOrder.get(b.id) ?? 999)
+    );
+    return { userBoards: userList, paradigmBoards: paradigmList };
+  }, [boards]);
 
   const commitTitle = () => {
     const cleaned = titleDraft.trim() || t('common.untitledBoard');
@@ -355,21 +476,29 @@ export function App() {
           </button>
         </div>
 
-        <button className="tb-new-btn" onClick={handleCreateBoard}>
-          <Plus size={15} />
-          <span>{t('sidebar.newBoard')}</span>
-        </button>
-
-        <div className="tb-sidebar-section-label">
-          {t('sidebar.myBoards', { count: boards.length })}
+        <div className="tb-sidebar-actions">
+          <button className="tb-new-btn" onClick={handleCreateBoard}>
+            <Plus size={15} />
+            <span>{t('sidebar.newBoard')}</span>
+          </button>
+          <button
+            className="tb-templates-btn"
+            onClick={() => setTemplateGalleryOpen(true)}
+          >
+            <Sparkles size={14} />
+            <span>{t('sidebar.templatesBtn')}</span>
+          </button>
         </div>
 
         <div className="tb-board-list">
-          {boards.map(b => (
+          <div className="tb-sidebar-section-label">
+            {t('sidebar.myBoards', { count: userBoards.length })}
+          </div>
+          {userBoards.map(b => (
             <div
               key={b.id}
               className={`tb-board-item ${b.id === activeId ? 'active' : ''}`}
-              onClick={() => void openBoardById(b.id, false)}
+              onClick={() => void openBoardById(b.id)}
             >
               <LayoutGrid size={14} style={{ flexShrink: 0 }} />
               <span className="tb-board-item-title">{b.title}</span>
@@ -386,6 +515,43 @@ export function App() {
               )}
             </div>
           ))}
+
+          {paradigmBoards.length > 0 && (
+            <>
+              <div className="tb-sidebar-divider" />
+              <div className="tb-sidebar-section-label">
+                {t('sidebar.paradigmBoards', { count: paradigmBoards.length })}
+              </div>
+              {paradigmBoards.map(b => {
+                const pMeta = getParadigmByBoardId(b.id);
+                return (
+                  <div
+                    key={b.id}
+                    className={`tb-board-item ${b.id === activeId ? 'active' : ''}`}
+                    onClick={() => void openBoardById(b.id)}
+                    data-paradigm-id={pMeta?.id}
+                  >
+                    <span
+                      className="tb-paradigm-dot"
+                      style={{ background: pMeta?.accent ?? 'var(--tb-accent)' }}
+                    />
+                    <span className="tb-board-item-title">{b.title}</span>
+                    {boards.length > 1 && (
+                      <span className="tb-board-item-actions">
+                        <button
+                          className="tb-icon-btn sm danger"
+                          onClick={e => void handleDeleteBoard(b.id, e)}
+                          title={t('sidebar.deleteBoard')}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </>
+          )}
         </div>
 
         <div className="tb-sidebar-footer">
@@ -566,6 +732,15 @@ export function App() {
       )}
 
       {/* Modals */}
+      {templateGalleryOpen && (
+        <TemplateGalleryModal
+          onClose={() => setTemplateGalleryOpen(false)}
+          onSelect={(meta, templateMode) =>
+            void handleCreateFromParadigm(meta, templateMode)
+          }
+        />
+      )}
+
       {bookmarkModal && (
         <BookmarkModal
           onCancel={() => setBookmarkModal(false)}

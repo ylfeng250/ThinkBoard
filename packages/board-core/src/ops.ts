@@ -1,4 +1,10 @@
 import { ExportManager } from '@blocksuite/affine-block-surface';
+import {
+  type Color,
+  ConnectorMode,
+  LayoutType,
+  MindmapStyle,
+} from '@blocksuite/affine-model';
 import { MarkdownAdapterFactoryIdentifier } from '@blocksuite/affine-shared/adapters';
 import type { BlockStdScope } from '@blocksuite/std';
 import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
@@ -6,6 +12,21 @@ import { Text } from '@blocksuite/store';
 import { getLocale, t } from '@thinkboard/i18n';
 
 import { buildBoardGraph, graphToMarkdownOutline } from './graph.js';
+
+export type AdaptiveColor = { light: string; dark: string };
+
+/** Studio-tuned adaptive light/dark tints for paradigm frames and emphasis cards. */
+export const BOARD_TINTS = {
+  slate: { light: '#F8FAFC', dark: '#1B202A' },
+  indigo: { light: '#EEF2FF', dark: '#1D203B' },
+  blue: { light: '#EFF6FF', dark: '#17253B' },
+  emerald: { light: '#ECFDF5', dark: '#142922' },
+  amber: { light: '#FFFBEB', dark: '#2D2415' },
+  rose: { light: '#FFF1F2', dark: '#2E1A22' },
+  violet: { light: '#F5F3FF', dark: '#251D38' },
+  charcoal: { light: '#F1F5F9', dark: '#1F2430' },
+  cardWhite: { light: '#FFFFFF', dark: '#1A1E28' },
+} as const satisfies Record<string, AdaptiveColor>;
 
 export type MindmapInput = {
   text: string;
@@ -180,9 +201,11 @@ export class BoardOps {
 
   addThought(input: {
     title?: string;
+    headingLevel?: 'h1' | 'h2' | 'h3';
     bullets?: string[];
     body?: string;
     xywh?: [number, number, number, number];
+    background?: Color;
   }) {
     const [x, y] = input.xywh ? [input.xywh[0], input.xywh[1]] : this.findOpenSlot(380, 210);
     const w = input.xywh?.[2] ?? 380;
@@ -192,13 +215,16 @@ export class BoardOps {
     this.store.transact(() => {
       noteId = this.store.addBlock(
         'affine:note',
-        { xywh: JSON.stringify([x, y, w, h]) } as any,
+        {
+          xywh: JSON.stringify([x, y, w, h]),
+          ...(input.background ? { background: input.background } : {}),
+        } as any,
         rootId
       );
       if (input.title) {
         this.store.addBlock(
           'affine:paragraph',
-          { type: 'h2', text: new Text(input.title) },
+          { type: input.headingLevel ?? 'h2', text: new Text(input.title) },
           noteId
         );
       }
@@ -227,12 +253,50 @@ export class BoardOps {
     return noteId;
   }
 
-  addMindmap(input: { tree: MindmapInput; xywh?: [number, number, number, number] }) {
+  addFrame(input: {
+    title: string;
+    xywh: [number, number, number, number];
+    background?: Color;
+    childIds?: string[];
+  }) {
+    const [x, y, w, h] = input.xywh;
+    const surfaceId = this.surface.id;
+    let frameId = '';
+    this.store.transact(() => {
+      frameId = this.store.addBlock(
+        'affine:frame',
+        {
+          xywh: JSON.stringify([x, y, w, h]),
+          title: new Text(input.title),
+          background: input.background ?? BOARD_TINTS.slate,
+        } as any,
+        surfaceId
+      );
+    });
+    if (input.childIds?.length) {
+      const frameModel = this.store.getBlock(frameId)?.model as any;
+      if (frameModel) {
+        const childElementIds: Record<string, boolean> = {};
+        for (const id of input.childIds) childElementIds[id] = true;
+        this.store.updateBlock(frameModel, { childElementIds });
+      }
+    }
+    return frameId;
+  }
+
+  addMindmap(input: {
+    tree: MindmapInput;
+    xywh?: [number, number, number, number];
+    layoutType?: LayoutType;
+    style?: MindmapStyle;
+  }) {
     const [x, y] = input.xywh
       ? [input.xywh[0], input.xywh[1]]
       : this.findOpenSlot(480, 260);
     return this.surface.addElement({
       type: 'mindmap',
+      ...(input.layoutType !== undefined ? { layoutType: input.layoutType } : {}),
+      ...(input.style !== undefined ? { style: input.style } : {}),
       children: {
         ...input.tree,
         xywh: JSON.stringify([x, y, 120, 44]),
@@ -309,11 +373,30 @@ export class BoardOps {
     );
   }
 
-  linkNodes(fromId: string, toId: string, label?: string) {
+  getMindmapRootId(mindmapId: string): string | null {
+    const el = this.surface.getElementById(mindmapId) as any;
+    return el?.tree?.element?.id ?? null;
+  }
+
+  isEmptyBoard(): boolean {
+    const hasContentBlocks =
+      this.store.getBlocksByFlavour('affine:note').length > 0 ||
+      this.store.getBlocksByFlavour('affine:frame').length > 0 ||
+      this.store.getBlocksByFlavour('affine:bookmark').length > 0 ||
+      this.store.getBlocksByFlavour('affine:embed-html').length > 0 ||
+      this.store.getBlocksByFlavour('affine:image').length > 0 ||
+      this.store.getBlocksByFlavour('affine:edgeless-text').length > 0;
+    if (hasContentBlocks) return false;
+    const elements = (this.surface as any)?.elementModels;
+    return !Array.isArray(elements) || elements.length === 0;
+  }
+
+  linkNodes(fromId: string, toId: string, label?: string, mode?: ConnectorMode) {
     return this.surface.addElement({
       type: 'connector',
       source: { id: fromId },
       target: { id: toId },
+      ...(mode !== undefined ? { mode } : {}),
       ...(label ? { text: label } : {}),
     } as any);
   }

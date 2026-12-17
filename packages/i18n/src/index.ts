@@ -182,5 +182,14 @@ export function translateEditorLabel(text: string): string {
 }
 
 export { EDITOR_UI_ZH_CN } from './editor-ui.js';
+export {
+  type BookmarkContent,
+  type CardContent,
+  getParadigmContent,
+  type MindmapContent,
+  type ParadigmContentBundle,
+  type ParadigmId,
+  type ParadigmMode,
+} from './paradigm-content.js';
 export { enUS, zhCN };
 export type { LocaleSchema };
