@@ -47,6 +47,7 @@ import groupBy from 'lodash-es/groupBy';
 import throttle from 'lodash-es/throttle';
 import toPairs from 'lodash-es/toPairs';
 
+import { editorLocaleVersion$ } from '@blocksuite/affine-shared/utils';
 import { autoUpdatePosition, renderToolbar, sideMap } from './utils';
 
 export const AFFINE_TOOLBAR_WIDGET = 'affine-toolbar-widget';
@@ -728,6 +729,8 @@ export class AffineToolbarWidget extends WidgetComponent {
 
     disposables.add(
       effect(() => {
+        // [thinkboard] re-render open floating toolbar immediately on locale change
+        void editorLocaleVersion$.value;
         const value = flags.value$.value;
 
         // Hides toolbar

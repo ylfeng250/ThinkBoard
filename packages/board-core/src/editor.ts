@@ -25,13 +25,21 @@ import {
   ParseDocUrlExtension,
   ThemeExtensionIdentifier,
 } from '@blocksuite/affine-shared/services';
+import {
+  notifyEditorLocaleChange,
+  registerEditorTranslator,
+} from '@blocksuite/affine-shared/utils';
 import { BlockStdScope } from '@blocksuite/std';
 import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
 import type { ExtensionType, Store, Workspace } from '@blocksuite/store';
 import { Bound } from '@blocksuite/global/gfx';
 import { effect, signal } from '@preact/signals-core';
-import { t } from '@thinkboard/i18n';
+import { subscribeLocale, t, translateEditorLabel } from '@thinkboard/i18n';
 import { Subject, type Subscription } from 'rxjs';
+
+// Bridge @thinkboard/i18n into vendored BlockSuite menus & tooltips
+registerEditorTranslator(translateEditorLabel);
+subscribeLocale(() => notifyEditorLocaleChange());
 
 import { getThinkBoardViewManager } from './extensions.js';
 import { type BoardGraph, buildBoardGraph } from './graph.js';

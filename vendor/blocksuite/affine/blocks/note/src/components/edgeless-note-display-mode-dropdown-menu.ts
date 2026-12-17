@@ -1,5 +1,6 @@
 import { EditorChevronDown } from '@blocksuite/affine-components/toolbar';
 import { NoteDisplayMode } from '@blocksuite/affine-model';
+import { translateEditorText } from '@blocksuite/affine-shared/utils';
 import { ShadowlessElement } from '@blocksuite/std';
 import { html } from 'lit';
 import { property } from 'lit/decorators.js';
@@ -23,7 +24,7 @@ export class EdgelessNoteDisplayModeDropdownMenu extends ShadowlessElement {
     const { displayMode, mode } = this;
 
     return html`
-      <span class="display-mode-button-label">Show in</span>
+      <span class="display-mode-button-label">${translateEditorText('Show in')}</span>
       <editor-menu-button
         .contentPadding=${'8px'}
         .button=${html`
@@ -33,7 +34,7 @@ export class EdgelessNoteDisplayModeDropdownMenu extends ShadowlessElement {
             .justify="${'space-between'}"
             .labelHeight="${'20px'}"
           >
-            <span class="label">${mode}</span>
+            <span class="label">${translateEditorText(mode)}</span>
             ${EditorChevronDown}
           </editor-icon-button>
         `}

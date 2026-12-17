@@ -1,3 +1,4 @@
+import { translateEditorText } from '@blocksuite/affine-shared/utils';
 import { unsafeCSSVarV2 } from '@blocksuite/affine-shared/theme';
 import type { Placement } from '@floating-ui/dom';
 import type { TemplateResult } from 'lit';
@@ -116,7 +117,12 @@ export class EditorIconButton extends LitElement {
   }
 
   override render() {
-    const tooltip = this.coming ? '(Coming soon)' : this.tooltip;
+    // [thinkboard] translate string tooltips via registered i18n translator
+    const rawTooltip = this.coming ? '(Coming soon)' : this.tooltip;
+    const tooltip =
+      typeof rawTooltip === 'string'
+        ? translateEditorText(rawTooltip)
+        : rawTooltip;
     const classnames = `icon-container active-mode-${this.activeMode} ${this.hoverState ? 'hovered' : ''}`;
     const padding = this.iconContainerPadding;
     const iconContainerStyles = styleMap({

@@ -16,6 +16,7 @@ import {
   isControlledKeyboardEvent,
   isFuzzyMatch,
   substringMatchScore,
+  translateEditorText,
 } from '@blocksuite/affine-shared/utils';
 import { WithDisposable } from '@blocksuite/global/lit';
 import { ArrowDownSmallIcon } from '@blocksuite/icons/lit';
@@ -432,8 +433,8 @@ export class InnerSlashMenu extends WithDisposable(LitElement) {
       class="slash-menu-item ${slashItemClassName(item)}"
       width="100%"
       height="44px"
-      text=${name}
-      subText=${ifDefined(description)}
+      text=${translateEditorText(name)}
+      subText=${ifDefined(translateEditorText(description))}
       data-testid="${name}"
       hover=${hover}
       @mousemove=${() => {
@@ -468,7 +469,10 @@ export class InnerSlashMenu extends WithDisposable(LitElement) {
     return html`<div class="slash-menu-group">
       ${when(
         !this.context.searching,
-        () => html`<div class="slash-menu-group-name">${groupName}</div>`
+        () =>
+          html`<div class="slash-menu-group-name">
+            ${translateEditorText(groupName)}
+          </div>`
       )}
       ${items.map(this._renderItem)}
     </div>`;
@@ -489,8 +493,8 @@ export class InnerSlashMenu extends WithDisposable(LitElement) {
       class="slash-menu-item ${slashItemClassName(item)}"
       width="100%"
       height="44px"
-      text=${name}
-      subText=${ifDefined(description)}
+      text=${translateEditorText(name)}
+      subText=${ifDefined(translateEditorText(description))}
       data-testid="${name}"
       hover=${hover}
       @mousemove=${() => {

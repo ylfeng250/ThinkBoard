@@ -1,3 +1,4 @@
+import { translateEditorLabel as translateEditorLabelForLocale } from './editor-ui.js';
 import { enUS } from './locales/en-US.js';
 import { type LocaleSchema, zhCN } from './locales/zh-CN.js';
 
@@ -176,5 +177,10 @@ export const t: TranslateFn = ((
   return interpolate(lookupMessage(currentLocale, key), params);
 }) as TranslateFn;
 
+export function translateEditorLabel(text: string): string {
+  return translateEditorLabelForLocale(text, currentLocale);
+}
+
+export { EDITOR_UI_ZH_CN } from './editor-ui.js';
 export { enUS, zhCN };
 export type { LocaleSchema };
