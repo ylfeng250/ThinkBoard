@@ -9,7 +9,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-thinkboard--e2p.pages.dev-4F46E5?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://thinkboard-e2p.pages.dev)
 [![thinkboard-react](https://img.shields.io/npm/v/thinkboard-react?style=for-the-badge&label=thinkboard-react&color=0EA5E9)](https://www.npmjs.com/package/thinkboard-react)
 [![thinkboard-core](https://img.shields.io/npm/v/thinkboard-core?style=for-the-badge&label=thinkboard-core&color=10B981)](https://www.npmjs.com/package/thinkboard-core)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-22C55E?style=for-the-badge)](LICENSE)
 
 - **在线体验**：[**https://thinkboard-e2p.pages.dev**](https://thinkboard-e2p.pages.dev) （纯前端本地优先，数据自动保存在浏览器 IndexedDB，打开即用）
 - **WebMCP Skill 地址**：[**https://thinkboard-e2p.pages.dev/skill/SKILL.md**](https://thinkboard-e2p.pages.dev/skill/SKILL.md) （让 Claude Code / Codex / Cursor 等 Coding Agent 通过 CDP 直接操作画布）
@@ -136,4 +136,4 @@ node scripts/stress-test.mjs
 
 ## License
 
-[MIT](LICENSE) — 第三方开源归属声明详见 [NOTICE](NOTICE)。
+[Apache-2.0](LICENSE) — 第三方开源归属声明详见 [NOTICE](NOTICE)。

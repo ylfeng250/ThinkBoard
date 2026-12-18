@@ -2,7 +2,7 @@
   "name": "thinkboard-react",
   "version": "0.1.0",
   "description": "Drop-in React infinite thinking whiteboard component with dual Canvas/Doc mode, mindmaps, sandboxed HTML prototypes, 10 thinking paradigms, lossless local save/restore, and WebMCP.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "sideEffects": [
     "*.css"

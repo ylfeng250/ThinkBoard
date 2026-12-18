@@ -52,4 +52,4 @@ editor.fitToScreen();
 
 ## License
 
-MIT — see [LICENSE](./LICENSE) and [NOTICE](./NOTICE).
+Apache-2.0 — see [LICENSE](./LICENSE) and [NOTICE](./NOTICE).

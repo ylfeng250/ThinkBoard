@@ -9,7 +9,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-thinkboard--e2p.pages.dev-4F46E5?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://thinkboard-e2p.pages.dev/?lang=en)
 [![thinkboard-react](https://img.shields.io/npm/v/thinkboard-react?style=for-the-badge&label=thinkboard-react&color=0EA5E9)](https://www.npmjs.com/package/thinkboard-react)
 [![thinkboard-core](https://img.shields.io/npm/v/thinkboard-core?style=for-the-badge&label=thinkboard-core&color=10B981)](https://www.npmjs.com/package/thinkboard-core)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-22C55E?style=for-the-badge)](LICENSE)
 
 - **Live Demo**: [**https://thinkboard-e2p.pages.dev**](https://thinkboard-e2p.pages.dev/?lang=en) (100% client-side, local-first in browser IndexedDB — open and start thinking immediately)
 - **WebMCP Agent Skill**: [**https://thinkboard-e2p.pages.dev/skill/SKILL.md**](https://thinkboard-e2p.pages.dev/skill/SKILL.md) (connect Claude Code, Codex, Cursor, or any Coding Agent via Chrome CDP)
@@ -136,4 +136,4 @@ node scripts/stress-test.mjs
 
 ## License
 
-[MIT](LICENSE) — see [NOTICE](NOTICE) for third-party attributions.
+[Apache-2.0](LICENSE) — see [NOTICE](NOTICE) for third-party attributions.

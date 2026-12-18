@@ -2,7 +2,7 @@
   "name": "thinkboard-core",
   "version": "0.1.0",
   "description": "Framework-agnostic, local-first, AI-friendly infinite thinking whiteboard engine with mindmaps, sandboxed HTML prototypes, thinking paradigms, lossless backups, and WebMCP.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "sideEffects": [
     "*.css"
