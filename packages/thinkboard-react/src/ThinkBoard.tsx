@@ -18,6 +18,7 @@ import {
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  type ActiveToolState,
   type BoardGraph,
   type BoardMeta,
   type BoardNode,
@@ -229,6 +230,10 @@ export function ThinkBoard({
   const [titleDraft, setTitleDraft] = useState('');
   const [mode, setMode] = useState<ThinkBoardMode>(defaultMode);
   const [activeTool, setActiveTool] = useState<string>('default');
+  const [toolState, setToolState] = useState<ActiveToolState>({
+    tool: 'default',
+    locked: false,
+  });
   const [zoom, setZoom] = useState<number>(1);
   const [internalTheme, setInternalTheme] = useState<ThinkBoardTheme>(() => {
     if (defaultTheme) return defaultTheme;
@@ -325,6 +330,7 @@ export function ThinkBoard({
         },
         onGraphChange: g => emitGraph(g),
         onToolChange: tool => setActiveTool(tool),
+        onToolStateChange: next => setToolState(next),
         onZoomChange: z => setZoom(z),
       });
       editorRef.current = handle;
@@ -674,6 +680,28 @@ export function ThinkBoard({
   const handleSelectTool = (tool: CanvasToolId, opts?: CanvasToolOptions) => {
     editorRef.current?.setTool(tool, opts);
     setActiveTool(tool);
+    setToolState(prev => ({
+      tool,
+      shapeName:
+        tool === 'shape'
+          ? ((opts?.shapeName as ActiveToolState['shapeName']) ?? 'roundedRect')
+          : undefined,
+      connectorStyle:
+        tool === 'connector'
+          ? (opts?.connectorStyle ?? prev.connectorStyle ?? 'curve')
+          : undefined,
+      connectorVariant:
+        tool === 'connector'
+          ? (opts?.connectorVariant ?? 'arrow')
+          : undefined,
+      locked: prev.locked,
+    }));
+  };
+
+  const handleToggleToolLock = () => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    ed.setToolLocked(!ed.isToolLocked());
   };
 
   const handleAddMindmap = () => {
@@ -1120,8 +1148,10 @@ export function ThinkBoard({
           <>
             <CanvasDock
               activeTool={activeTool}
+              toolState={toolState}
               zoom={zoom}
               onSelectTool={handleSelectTool}
+              onToggleToolLock={handleToggleToolLock}
               onZoomIn={() => editorRef.current?.zoomIn()}
               onZoomOut={() => editorRef.current?.zoomOut()}
               onResetZoom={() => editorRef.current?.setZoom(1)}

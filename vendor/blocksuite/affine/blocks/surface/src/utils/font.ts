@@ -12,8 +12,26 @@ function normalizeFontFamily(fontFamily: FontFamily | string): string {
   return s.toLowerCase();
 }
 
+// [thinkboard] Offline local/system font fallback stacks so every font family renders distinctly without remote CDN fonts
+const FONT_FALLBACK_STACKS: Record<string, string> = {
+  'blocksuite:surface:Inter':
+    "'blocksuite:surface:Inter', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif",
+  'blocksuite:surface:Poppins':
+    "'blocksuite:surface:Poppins', 'Poppins', 'Avenir Next', 'Nunito', 'Hiragino Sans GB', 'PingFang SC', sans-serif",
+  'blocksuite:surface:Satoshi':
+    "'blocksuite:surface:Satoshi', 'Satoshi', 'SF Pro Display', 'Segoe UI', 'PingFang SC', sans-serif",
+  'blocksuite:surface:Lora':
+    "'blocksuite:surface:Lora', 'Lora', Georgia, 'Songti SC', 'Noto Serif SC', 'Times New Roman', serif",
+  'blocksuite:surface:Kalam':
+    "'blocksuite:surface:Kalam', 'Kalam', 'Bradley Hand', 'Marker Felt', 'Comic Sans MS', 'Kaiti SC', 'STKaiti', cursive",
+  'blocksuite:surface:BebasNeue':
+    "'blocksuite:surface:BebasNeue', 'Bebas Neue', 'DIN Condensed', Impact, 'Arial Narrow', 'PingFang SC', sans-serif",
+  'blocksuite:surface:OrelegaOne':
+    "'blocksuite:surface:OrelegaOne', 'Orelega One', Baskerville, Palatino, 'Songti SC', Georgia, serif",
+};
+
 export function wrapFontFamily(fontFamily: FontFamily | string): string {
-  return `"${fontFamily}"`;
+  return FONT_FALLBACK_STACKS[fontFamily] ?? `"${fontFamily}"`;
 }
 
 export const getFontFaces = IS_FIREFOX

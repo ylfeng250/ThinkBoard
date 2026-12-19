@@ -15,11 +15,13 @@ import {
   ColorScheme,
   ConnectorMode,
   type DocMode,
+  PointStyle,
   type ShapeName,
 } from '@blocksuite/affine-model';
 import {
   DocModeProvider,
   EditorSettingExtension,
+  EditPropsStore,
   FeatureFlagService,
   FontConfigExtension,
   ParseDocUrlExtension,
@@ -59,11 +61,28 @@ export type CanvasToolId =
   | 'eraser'
   | 'frame';
 
+export type ShapeStyleName =
+  | 'rect'
+  | 'roundedRect'
+  | 'ellipse'
+  | 'diamond'
+  | 'triangle';
+
 export type ConnectorStyleName = 'curve' | 'orthogonal' | 'straight';
+export type ConnectorVariant = 'arrow' | 'line';
 
 export interface CanvasToolOptions {
   shapeName?: ShapeName;
   connectorStyle?: ConnectorStyleName;
+  connectorVariant?: ConnectorVariant;
+}
+
+export interface ActiveToolState {
+  tool: CanvasToolId;
+  shapeName?: ShapeStyleName;
+  connectorStyle?: ConnectorStyleName;
+  connectorVariant?: ConnectorVariant;
+  locked: boolean;
 }
 
 export type MinimapItemKind =
@@ -97,6 +116,7 @@ export interface ThinkBoardEditorOptions {
   onBoardLinkClick?: (boardId: string) => void;
   onGraphChange?: (graph: BoardGraph) => void;
   onToolChange?: (tool: string) => void;
+  onToolStateChange?: (state: ActiveToolState) => void;
   onZoomChange?: (zoom: number) => void;
 }
 
@@ -107,6 +127,8 @@ export interface ThinkBoardEditorHandle {
   setMode: (mode: DocMode) => void;
   setTheme: (theme: ThinkBoardTheme) => void;
   setTool: (tool: CanvasToolId, opts?: CanvasToolOptions) => void;
+  setToolLocked: (locked: boolean) => void;
+  isToolLocked: () => boolean;
   getZoom: () => number;
   setZoom: (zoom: number) => void;
   zoomIn: () => void;
@@ -158,8 +180,59 @@ export function mountThinkBoardEditor(
   let subs: Subscription[] = [];
   let cleanups: Array<() => void> = [];
   let graphTimer: number | undefined;
+  let toolLocked = false;
+  let explicitDefaultUntil = 0;
+  let lastArmedTool: { tool: CanvasToolId; opts?: CanvasToolOptions } | null =
+    null;
+  let currentToolState: ActiveToolState = { tool: 'default', locked: false };
   const minimapListeners = new Set<() => void>();
   let minimapRaf = 0;
+
+  const LOCKABLE_DRAW_TOOLS = new Set<CanvasToolId>([
+    'shape',
+    'connector',
+    'frame',
+  ]);
+
+  const deriveToolState = (
+    name: string,
+    rawOptions: Record<string, unknown> | undefined
+  ): ActiveToolState => {
+    const tool = (name || 'default') as CanvasToolId;
+    if (tool === 'shape') {
+      const shapeName =
+        typeof rawOptions?.shapeName === 'string'
+          ? (rawOptions.shapeName as ShapeStyleName)
+          : 'roundedRect';
+      return { tool, shapeName, locked: toolLocked };
+    }
+    if (tool === 'connector') {
+      const mode = rawOptions?.mode as ConnectorMode | undefined;
+      const connectorStyle: ConnectorStyleName =
+        mode === ConnectorMode.Orthogonal
+          ? 'orthogonal'
+          : mode === ConnectorMode.Straight
+            ? 'straight'
+            : 'curve';
+      const isLine =
+        rawOptions?.rearEndpointStyle === PointStyle.None &&
+        (rawOptions?.frontEndpointStyle === undefined ||
+          rawOptions?.frontEndpointStyle === PointStyle.None);
+      return {
+        tool,
+        connectorStyle,
+        connectorVariant: isLine ? 'line' : 'arrow',
+        locked: toolLocked,
+      };
+    }
+    return { tool, locked: toolLocked };
+  };
+
+  const emitToolState = (next: ActiveToolState) => {
+    currentToolState = next;
+    options.onToolChange?.(next.tool);
+    options.onToolStateChange?.(next);
+  };
 
   const notifyMinimap = () => {
     if (minimapListeners.size === 0 || minimapRaf) return;
@@ -336,10 +409,93 @@ export function mountThinkBoardEditor(
           syncLowZoom();
           subs.push(gfx.viewport.zoomUpdated.subscribe(syncLowZoom));
           subs.push(gfx.viewport.viewportUpdated.subscribe(notifyMinimap));
+          const onExplicitKeyDown = (ev: KeyboardEvent) => {
+            if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+            const target = ev.target as HTMLElement | null;
+            if (
+              target &&
+              (target.tagName === 'INPUT' ||
+                target.tagName === 'TEXTAREA' ||
+                target.isContentEditable)
+            ) {
+              return;
+            }
+            const k = ev.key.toLowerCase();
+            if (k === 'v' || ev.key === 'Escape') {
+              explicitDefaultUntil = performance.now() + 180;
+              lastArmedTool = null;
+            } else if (k === 'q' && !gfx.selection.editing) {
+              ev.preventDefault();
+              setToolLocked(!toolLocked);
+            }
+          };
+          window.addEventListener('keydown', onExplicitKeyDown, true);
+          cleanups.push(() =>
+            window.removeEventListener('keydown', onExplicitKeyDown, true)
+          );
+
+          let prevToolName = gfx.tool.currentToolName$.peek() || 'default';
+          let rearmPending = false;
+
           cleanups.push(
             effect(() => {
               const name = gfx.tool.currentToolName$.value;
-              if (name) options.onToolChange?.(name);
+              const toolOpt = gfx.tool.currentToolOption$.value;
+              if (!name) return;
+
+              const rawOpts = toolOpt?.options as
+                | Record<string, unknown>
+                | undefined;
+              const state = deriveToolState(name, rawOpts);
+
+              // Auto-rearm drawing tools when Tool Lock is enabled and the tool
+              // reverted to DefaultTool after completing a shape/connector/frame.
+              if (
+                toolLocked &&
+                name === 'default' &&
+                LOCKABLE_DRAW_TOOLS.has(prevToolName as CanvasToolId) &&
+                lastArmedTool &&
+                performance.now() > explicitDefaultUntil &&
+                !rearmPending
+              ) {
+                const toRestore = lastArmedTool;
+                rearmPending = true;
+                queueMicrotask(() => {
+                  rearmPending = false;
+                  if (
+                    !toolLocked ||
+                    currentMode !== 'edgeless' ||
+                    performance.now() <= explicitDefaultUntil
+                  ) {
+                    return;
+                  }
+                  if (gfx.tool.currentToolName$.peek() === 'default') {
+                    setTool(toRestore.tool, toRestore.opts);
+                  }
+                });
+                prevToolName = name;
+                return;
+              }
+
+              if (LOCKABLE_DRAW_TOOLS.has(state.tool)) {
+                lastArmedTool = {
+                  tool: state.tool,
+                  opts:
+                    state.tool === 'shape'
+                      ? { shapeName: state.shapeName }
+                      : state.tool === 'connector'
+                        ? {
+                            connectorStyle: state.connectorStyle,
+                            connectorVariant: state.connectorVariant,
+                          }
+                        : undefined,
+                };
+              } else if (state.tool !== 'pan') {
+                lastArmedTool = null;
+              }
+
+              prevToolName = name;
+              emitToolState(state);
             })
           );
           scheduleGraph();
@@ -368,10 +524,35 @@ export function mountThinkBoardEditor(
     }
   };
 
+  const setToolLocked = (locked: boolean) => {
+    toolLocked = locked;
+    if (!locked) {
+      lastArmedTool = null;
+    } else if (LOCKABLE_DRAW_TOOLS.has(currentToolState.tool)) {
+      lastArmedTool = {
+        tool: currentToolState.tool,
+        opts:
+          currentToolState.tool === 'shape'
+            ? { shapeName: currentToolState.shapeName }
+            : currentToolState.tool === 'connector'
+              ? {
+                  connectorStyle: currentToolState.connectorStyle,
+                  connectorVariant: currentToolState.connectorVariant,
+                }
+              : undefined,
+      };
+    }
+    emitToolState({ ...currentToolState, locked: toolLocked });
+  };
+
   const setTool = (tool: CanvasToolId, opts?: CanvasToolOptions) => {
     if (currentMode !== 'edgeless') return;
     try {
       const gfx = std.get(GfxControllerIdentifier);
+      if (tool === 'default') {
+        explicitDefaultUntil = performance.now() + 180;
+        lastArmedTool = null;
+      }
       switch (tool) {
         case 'default':
           gfx.tool.setTool(DefaultTool);
@@ -395,13 +576,26 @@ export function mountThinkBoardEditor(
           });
           break;
         case 'connector': {
+          const isLine = opts?.connectorVariant === 'line';
           const modeMap: Record<ConnectorStyleName, ConnectorMode> = {
             curve: ConnectorMode.Curve,
             orthogonal: ConnectorMode.Orthogonal,
             straight: ConnectorMode.Straight,
           };
+          const mode = isLine
+            ? ConnectorMode.Straight
+            : modeMap[opts?.connectorStyle ?? 'curve'];
+          if (!isLine && opts?.connectorStyle) {
+            try {
+              std.get(EditPropsStore).recordLastProps('connector', { mode });
+            } catch {
+              // optional
+            }
+          }
           gfx.tool.setTool(ConnectorTool, {
-            mode: modeMap[opts?.connectorStyle ?? 'curve'],
+            mode,
+            frontEndpointStyle: PointStyle.None,
+            rearEndpointStyle: isLine ? PointStyle.None : PointStyle.Arrow,
           });
           break;
         }
@@ -543,6 +737,8 @@ export function mountThinkBoardEditor(
     setMode,
     setTheme,
     setTool,
+    setToolLocked,
+    isToolLocked: () => toolLocked,
     getZoom,
     setZoom,
     zoomIn,

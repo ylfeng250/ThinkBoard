@@ -1,6 +1,6 @@
 {
   "name": "thinkboard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "ThinkBoard — AI-friendly infinite thinking whiteboard built on standalone BlockSuite.",

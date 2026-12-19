@@ -1,5 +1,6 @@
 import type React from 'react';
 import type {
+  ActiveToolState,
   BoardGraph,
   BoardMeta,
   BoardNode,
@@ -79,8 +80,10 @@ export declare function useThinkBoardI18n(): UseThinkBoardI18nResult;
 
 export declare function CanvasDock(props: {
   activeTool: string;
+  toolState?: ActiveToolState;
   zoom: number;
   onSelectTool: (tool: CanvasToolId, opts?: CanvasToolOptions) => void;
+  onToggleToolLock?: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetZoom: () => void;

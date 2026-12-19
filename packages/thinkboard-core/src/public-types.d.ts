@@ -36,10 +36,20 @@ export type CanvasToolId =
 
 export type ShapeStyleName = 'rect' | 'roundedRect' | 'ellipse' | 'diamond' | 'triangle';
 export type ConnectorStyleName = 'curve' | 'orthogonal' | 'straight';
+export type ConnectorVariant = 'arrow' | 'line';
 
 export interface CanvasToolOptions {
   shapeName?: ShapeStyleName | string;
   connectorStyle?: ConnectorStyleName;
+  connectorVariant?: ConnectorVariant;
+}
+
+export interface ActiveToolState {
+  tool: CanvasToolId;
+  shapeName?: ShapeStyleName;
+  connectorStyle?: ConnectorStyleName;
+  connectorVariant?: ConnectorVariant;
+  locked: boolean;
 }
 
 export type MinimapItemKind =
@@ -203,6 +213,7 @@ export interface MountEditorOptions {
   onBoardLinkClick?: (boardId: string) => void;
   onGraphChange?: (graph: BoardGraph) => void;
   onToolChange?: (tool: string) => void;
+  onToolStateChange?: (state: ActiveToolState) => void;
   onZoomChange?: (zoom: number) => void;
 }
 
@@ -213,6 +224,8 @@ export interface ThinkBoardEditorHandle {
   setMode: (mode: ThinkBoardMode) => void;
   setTheme: (theme: ThinkBoardTheme) => void;
   setTool: (tool: CanvasToolId, opts?: CanvasToolOptions) => void;
+  setToolLocked: (locked: boolean) => void;
+  isToolLocked: () => boolean;
   getZoom: () => number;
   setZoom: (zoom: number) => void;
   zoomIn: () => void;

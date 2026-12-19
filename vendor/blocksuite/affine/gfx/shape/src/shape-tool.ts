@@ -61,19 +61,23 @@ export class ShapeTool extends BaseTool<ShapeToolOption> {
   private _addNewShape(
     e: PointerEventState,
     width: number,
-    height: number
+    height: number,
+    centerOnPoint = false
   ): string {
     const { viewport } = this.gfx;
     const { shapeName } = this.activatedOption;
     const attributes =
       this.std.get(EditPropsStore).lastProps$.value[`shape:${shapeName}`];
 
-    if (shapeName === 'roundedRect') {
+    if (shapeName === 'roundedRect' && width > 0) {
       width += 40;
     }
     // create a shape block when drag start
     const [modelX, modelY] = viewport.toModelCoord(e.point.x, e.point.y);
-    const bound = new Bound(modelX, modelY, width, height);
+    // [thinkboard] Center quick-clicked shapes on the crosshair cursor
+    const x = centerOnPoint ? modelX - width / 2 : modelX;
+    const y = centerOnPoint ? modelY - height / 2 : modelY;
+    const bound = new Bound(x, y, width, height);
 
     const id = this.gfx.surface!.addElement({
       type: CanvasElementType.SHAPE,
@@ -171,7 +175,8 @@ export class ShapeTool extends BaseTool<ShapeToolOption> {
   }
 
   override activate() {
-    this.createOverlay();
+    // [thinkboard] Keep clean crosshair cursor (Excalidraw-style) without giant floating ghost box
+    this.clearOverlay();
   }
 
   clearOverlay() {
@@ -191,7 +196,12 @@ export class ShapeTool extends BaseTool<ShapeToolOption> {
 
     this.doc.captureSync();
 
-    const id = this._addNewShape(e, SHAPE_OVERLAY_WIDTH, SHAPE_OVERLAY_HEIGHT);
+    const id = this._addNewShape(
+      e,
+      SHAPE_OVERLAY_WIDTH,
+      SHAPE_OVERLAY_HEIGHT,
+      true
+    );
 
     const element = this.gfx.getElementById(id);
     if (!element) return;
@@ -257,7 +267,8 @@ export class ShapeTool extends BaseTool<ShapeToolOption> {
     if (!id) return;
     const draggingArea = this.controller.draggingArea$.peek();
 
-    if (draggingArea.w < 20 && draggingArea.h < 20) {
+    // [thinkboard] Lower tiny-drag cancel threshold from 20px to 8px so small shapes remain usable
+    if (draggingArea.w < 8 && draggingArea.h < 8) {
       this.gfx.deleteElement(id);
       return;
     }

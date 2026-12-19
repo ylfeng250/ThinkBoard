@@ -352,6 +352,8 @@ export function isFontWeightSupported(
   weight: FontWeight
 ) {
   const fontFaces = getFontFacesByFontFamily(fontFamily);
+  // [thinkboard] Preserve weight when using offline system font fallbacks
+  if (fontFaces.length === 0) return true;
   const fontFace = fontFaces.find(fontFace => fontFace.weight === weight);
   return !!fontFace;
 }
@@ -361,6 +363,8 @@ export function isFontStyleSupported(
   style: FontStyle
 ) {
   const fontFaces = getFontFacesByFontFamily(fontFamily);
+  // [thinkboard] Preserve italic/normal style when using offline system font fallbacks
+  if (fontFaces.length === 0) return true;
   const fontFace = fontFaces.find(fontFace => fontFace.style === style);
   return !!fontFace;
 }

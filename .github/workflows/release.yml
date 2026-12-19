@@ -1,0 +1,135 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing git tag to release (e.g. v0.1.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, Publish npm & Create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Resolve release tag & version
+        id: meta
+        shell: bash
+        run: |
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          IS_PRERELEASE="false"
+          if [[ "$VERSION" == *-* ]]; then
+            IS_PRERELEASE="true"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Releasing tag=$TAG (version=$VERSION, prerelease=$IS_PRERELEASE)"
+
+      - name: Verify package versions match tag
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const expected = process.env.EXPECTED_VERSION;
+            for (const p of [
+              "packages/thinkboard-core/package.json",
+              "packages/thinkboard-react/package.json",
+            ]) {
+              const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+              if (pkg.version !== expected) {
+                console.error(`Version mismatch in ${p}: expected ${expected}, found ${pkg.version}`);
+                process.exit(1);
+              }
+            }
+            console.log(`✅ All publishable package versions match ${expected}`);
+          '
+        env:
+          EXPECTED_VERSION: ${{ steps.meta.outputs.version }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify i18n, build & pack checks
+        run: |
+          pnpm check:i18n
+          pnpm build
+          pnpm pack:check
+
+      - name: Pack release tarballs
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+          pnpm --filter thinkboard-core pack --pack-destination "$GITHUB_WORKSPACE/release-assets"
+          pnpm --filter thinkboard-react pack --pack-destination "$GITHUB_WORKSPACE/release-assets"
+          ls -lh "$GITHUB_WORKSPACE/release-assets"
+
+      - name: Publish packages to npm (when NPM_TOKEN is configured)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: 'true'
+          NPM_VERSION: ${{ steps.meta.outputs.version }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::notice::NPM_TOKEN secret is not configured; skipping npm publish step."
+            exit 0
+          fi
+
+          DIST_TAG="latest"
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            DIST_TAG="next"
+          fi
+
+          publish_if_missing() {
+            local pkg="$1"
+            if npm view "${pkg}@${NPM_VERSION}" version --registry=https://registry.npmjs.org/ >/dev/null 2>&1; then
+              echo "ℹ️ ${pkg}@${NPM_VERSION} is already published on npm; skipping."
+              return 0
+            fi
+            echo "🚀 Publishing ${pkg}@${NPM_VERSION} (tag: ${DIST_TAG})..."
+            pnpm --filter "${pkg}" publish --access public --no-git-checks --tag "${DIST_TAG}"
+          }
+
+          publish_if_missing "thinkboard-core"
+          publish_if_missing "thinkboard-react"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ThinkBoard ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          files: |
+            release-assets/*.tgz

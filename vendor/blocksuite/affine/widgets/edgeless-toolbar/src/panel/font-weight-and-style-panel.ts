@@ -18,6 +18,16 @@ const FONT_WEIGHT_CHOOSE: [FontWeight, () => string][] = [
   [FontWeight.SemiBold, () => 'Semibold'],
 ];
 
+// [thinkboard] Offline fallback font faces when remote CDN webfonts are disabled
+const FALLBACK_FONT_FACES: Array<{ weight: FontWeight; style: FontStyle }> = [
+  { weight: FontWeight.Light, style: FontStyle.Normal },
+  { weight: FontWeight.Regular, style: FontStyle.Normal },
+  { weight: FontWeight.SemiBold, style: FontStyle.Normal },
+  { weight: FontWeight.Light, style: FontStyle.Italic },
+  { weight: FontWeight.Regular, style: FontStyle.Italic },
+  { weight: FontWeight.SemiBold, style: FontStyle.Italic },
+];
+
 export class EdgelessFontWeightAndStylePanel extends LitElement {
   static override styles = css`
     :host {
@@ -29,6 +39,13 @@ export class EdgelessFontWeightAndStylePanel extends LitElement {
 
     edgeless-tool-icon-button {
       width: 100%;
+    }
+
+    .font-style-divider {
+      width: 100%;
+      height: 1px;
+      background: var(--affine-divider-color);
+      margin: 4px 0;
     }
   `;
 
@@ -46,12 +63,16 @@ export class EdgelessFontWeightAndStylePanel extends LitElement {
     // Compatible with old data
     if (!(this.fontFamily in FontFamilyMap)) return false;
 
-    const fontFace = TextUtils.getFontFaces()
-      .filter(TextUtils.isSameFontFamily(this.fontFamily))
-      .find(
-        fontFace =>
-          fontFace.weight === fontWeight && fontFace.style === fontStyle
-      );
+    const loadedFaces = TextUtils.getFontFaces().filter(
+      TextUtils.isSameFontFamily(this.fontFamily)
+    );
+    // [thinkboard] Allow all standard weights/styles when using offline system font fallbacks
+    if (loadedFaces.length === 0) return false;
+
+    const fontFace = loadedFaces.find(
+      fontFace =>
+        fontFace.weight === fontWeight && fontFace.style === fontStyle
+    );
 
     return !fontFace;
   }
@@ -68,10 +89,15 @@ export class EdgelessFontWeightAndStylePanel extends LitElement {
   }
 
   override render() {
-    let fontFaces = TextUtils.getFontFacesByFontFamily(this.fontFamily);
+    let fontFaces: Array<{ weight: string; style: string }> =
+      TextUtils.getFontFacesByFontFamily(this.fontFamily);
     // Compatible with old data
     if (fontFaces.length === 0) {
       fontFaces = TextUtils.getFontFacesByFontFamily(FontFamily.Inter);
+    }
+    // [thinkboard] Fallback to standard Light/Regular/Semibold Normal & Italic when no remote webfonts are loaded
+    if (fontFaces.length === 0) {
+      fontFaces = FALLBACK_FONT_FACES;
     }
     const fontFacesWithNormal = fontFaces.filter(
       fontFace => fontFace.style === FontStyle.Normal
@@ -139,11 +165,7 @@ export class EdgelessFontWeightAndStylePanel extends LitElement {
             )
           : nothing,
       ].filter(item => item !== nothing),
-      () => html`
-        <edgeless-menu-divider
-          data-orientation="horizontal"
-        ></edgeless-menu-divider>
-      `
+      () => html`<div class="font-style-divider"></div>`
     );
   }
 

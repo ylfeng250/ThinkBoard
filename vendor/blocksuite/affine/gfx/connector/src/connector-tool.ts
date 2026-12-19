@@ -8,12 +8,13 @@ import {
   type ConnectorElementModel,
   ConnectorMode,
   GroupElementModel,
+  type PointStyle,
   ShapeElementModel,
   ShapeType,
 } from '@blocksuite/affine-model';
 import { TelemetryProvider } from '@blocksuite/affine-shared/services';
 import type { IBound, IVec } from '@blocksuite/global/gfx';
-import { Bound } from '@blocksuite/global/gfx';
+import { Bound, Vec } from '@blocksuite/global/gfx';
 import type { PointerEventState } from '@blocksuite/std';
 import { BaseTool, type GfxModel } from '@blocksuite/std/gfx';
 
@@ -33,6 +34,9 @@ enum ConnectorToolMode {
 
 export type ConnectorToolOptions = {
   mode: ConnectorMode;
+  // [thinkboard] Allow differentiating Arrow vs plain Line via endpoint styles
+  frontEndpointStyle?: PointStyle;
+  rearEndpointStyle?: PointStyle;
 };
 
 export class ConnectorTool extends BaseTool<ConnectorToolOptions> {
@@ -65,9 +69,14 @@ export class ConnectorTool extends BaseTool<ConnectorToolOptions> {
     }
 
     this.doc.captureSync();
+    const { mode, frontEndpointStyle, rearEndpointStyle } =
+      this.activatedOption;
     const id = this.gfx.surface.addElement({
       type: CanvasElementType.CONNECTOR,
-      mode: this.activatedOption.mode,
+      mode,
+      // [thinkboard] Apply explicit endpoint styles when specified (Arrow vs Line)
+      ...(frontEndpointStyle !== undefined ? { frontEndpointStyle } : {}),
+      ...(rearEndpointStyle !== undefined ? { rearEndpointStyle } : {}),
       controllers: [],
       source: this._source,
       target: { position: this._startPoint },
@@ -128,6 +137,22 @@ export class ConnectorTool extends BaseTool<ConnectorToolOptions> {
     if (!this._connector) return;
 
     const connector = this._connector;
+    this._connector = null;
+
+    // [thinkboard] Discard accidental zero-length stub connectors on empty clicks
+    const srcPos = connector.source?.position;
+    const tgtPos = connector.target?.position;
+    if (
+      !connector.source?.id &&
+      !connector.target?.id &&
+      srcPos &&
+      tgtPos &&
+      Vec.dist(srcPos, tgtPos) < 4
+    ) {
+      this.gfx.surface?.deleteElement(connector.id);
+      this._overlay?.clear();
+      return;
+    }
 
     this.doc.captureSync();
 
@@ -136,7 +161,31 @@ export class ConnectorTool extends BaseTool<ConnectorToolOptions> {
   }
 
   override dragMove(e: PointerEventState) {
-    this.findTargetByPoint([e.x, e.y]);
+    // [thinkboard] Hold Shift while drawing straight line/arrow to snap angle in 15° steps
+    let viewPoint: IVec = [e.x, e.y];
+    const holdingShift = e.keys.shift || this.gfx.keyboard.shiftKey$.peek();
+    if (
+      holdingShift &&
+      this._startPoint &&
+      this.activatedOption.mode === ConnectorMode.Straight
+    ) {
+      const startView = this.gfx.viewport.toViewCoord(
+        this._startPoint[0],
+        this._startPoint[1]
+      );
+      const dx = e.x - startView[0];
+      const dy = e.y - startView[1];
+      const dist = Math.hypot(dx, dy);
+      if (dist > 4) {
+        const step = Math.PI / 12;
+        const angle = Math.round(Math.atan2(dy, dx) / step) * step;
+        viewPoint = [
+          startView[0] + Math.cos(angle) * dist,
+          startView[1] + Math.sin(angle) * dist,
+        ];
+      }
+    }
+    this.findTargetByPoint(viewPoint);
   }
 
   override dragStart() {
@@ -167,7 +216,14 @@ export class ConnectorTool extends BaseTool<ConnectorToolOptions> {
   }
 
   override pointerMove(e: PointerEventState) {
-    if (this._mode === ConnectorToolMode.Dragging) return;
+    if (this._mode === ConnectorToolMode.Dragging) {
+      // [thinkboard] Preview magnetic snap anchors on hover before starting a drag
+      if (!this._connector) {
+        const point = this.gfx.viewport.toModelCoord(e.x, e.y);
+        this._overlay?.renderConnector(point);
+      }
+      return;
+    }
     if (!this._sourceBounds) return;
     if (!this._connector) return;
     const sourceId = this._connector.source?.id;
@@ -186,6 +242,13 @@ export class ConnectorTool extends BaseTool<ConnectorToolOptions> {
       target,
       source: this._connector.source,
     });
+  }
+
+  override pointerOut(): void {
+    // [thinkboard] Clear hover snap overlay when pointer leaves canvas
+    if (this._mode === ConnectorToolMode.Dragging && !this._connector) {
+      this._overlay?.clear();
+    }
   }
 
   override pointerUp(_: PointerEventState): void {

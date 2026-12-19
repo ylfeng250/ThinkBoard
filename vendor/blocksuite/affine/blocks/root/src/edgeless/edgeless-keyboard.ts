@@ -34,14 +34,16 @@ import { mountShapeTextEditor, ShapeTool } from '@blocksuite/affine-gfx-shape';
 import { TextTool } from '@blocksuite/affine-gfx-text';
 import {
   ConnectorElementModel,
-  type ConnectorMode,
+  ConnectorMode,
   EdgelessTextBlockModel,
   GroupElementModel,
   LayoutType,
   MindmapElementModel,
   NoteBlockModel,
   NoteDisplayMode,
-  type ShapeElementModel,
+  PointStyle,
+  ShapeElementModel,
+  ShapeType,
 } from '@blocksuite/affine-model';
 import {
   EditPropsStore,
@@ -94,6 +96,35 @@ export class EdgelessPageKeyboardManager extends PageKeyboardManager {
         t: () => {
           this._setEdgelessTool(TextTool);
         },
+        // [thinkboard] Excalidraw-style direct shape & connector shortcuts (R/D/O/G/A/L)
+        r: () => {
+          this._setEdgelessTool(ShapeTool, { shapeName: 'roundedRect' });
+        },
+        d: () => {
+          this._setEdgelessTool(ShapeTool, { shapeName: ShapeType.Diamond });
+        },
+        o: () => {
+          this._setEdgelessTool(ShapeTool, { shapeName: ShapeType.Ellipse });
+        },
+        g: () => {
+          this._setEdgelessTool(ShapeTool, { shapeName: ShapeType.Triangle });
+        },
+        a: () => {
+          const editPropsStore = this.std.get(EditPropsStore);
+          const mode = editPropsStore.lastProps$.peek().connector.mode;
+          this._setEdgelessTool(ConnectorTool, {
+            mode,
+            frontEndpointStyle: PointStyle.None,
+            rearEndpointStyle: PointStyle.Arrow,
+          });
+        },
+        l: () => {
+          this._setEdgelessTool(ConnectorTool, {
+            mode: ConnectorMode.Straight,
+            frontEndpointStyle: PointStyle.None,
+            rearEndpointStyle: PointStyle.None,
+          });
+        },
         c: () => {
           const editPropsStore = this.std.get(EditPropsStore);
 
@@ -107,7 +138,11 @@ export class EdgelessPageKeyboardManager extends PageKeyboardManager {
             mode = editPropsStore.lastProps$.peek().connector.mode;
           }
 
-          this._setEdgelessTool(ConnectorTool, { mode });
+          this._setEdgelessTool(ConnectorTool, {
+            mode,
+            frontEndpointStyle: PointStyle.None,
+            rearEndpointStyle: PointStyle.Arrow,
+          });
         },
         h: () => {
           this._setEdgelessTool(PanTool, {
@@ -327,6 +362,10 @@ export class EdgelessPageKeyboardManager extends PageKeyboardManager {
           if (!this.rootComponent.service.selection.empty) {
             rootComponent.selection.clear();
           }
+          // [thinkboard] Pressing Esc while in a drawing tool returns cleanly to Select
+          if (this.gfx.tool.currentToolName$.peek() !== DefaultTool.toolName) {
+            this._setEdgelessTool(DefaultTool);
+          }
         },
 
         ArrowUp: () => {
@@ -380,6 +419,17 @@ export class EdgelessPageKeyboardManager extends PageKeyboardManager {
               });
               requestAnimationFrame(() => {
                 mountConnectorLabelEditor(element, rootComponent);
+              });
+              return;
+            }
+
+            // [thinkboard] Press Enter on a selected shape to type inside immediately (Excalidraw-style)
+            if (
+              element instanceof ShapeElementModel &&
+              !isSingleMindMapNode(elements)
+            ) {
+              requestAnimationFrame(() => {
+                mountShapeTextEditor(element, rootComponent);
               });
               return;
             }
