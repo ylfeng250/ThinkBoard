@@ -23,6 +23,7 @@ jobs:
   release:
     name: Build, Publish npm & Create GitHub Release
     runs-on: ubuntu-latest
+    environment: NPM_TOKEN
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -105,6 +106,8 @@ jobs:
             echo "::notice::NPM_TOKEN secret is not configured; skipping npm publish step."
             exit 0
           fi
+
+          echo "🔑 Authenticated to npm as: $(npm whoami --registry=https://registry.npmjs.org/)"
 
           DIST_TAG="latest"
           if [ "$IS_PRERELEASE" = "true" ]; then
